@@ -1,0 +1,52 @@
+<header class="mobile-bar">
+  <button class="icon-btn" type="button" id="side-open" aria-label="Open menu" aria-controls="side" aria-expanded="false">{{ icon("menu", 22) }}</button>
+  <a class="wordmark" href="/">QBank</a>
+</header>
+<div class="side-scrim" id="side-scrim" hidden></div>
+<aside class="side" id="side" aria-label="Main menu">
+  <div class="side-top">
+    <a class="wordmark" href="/">QBank</a>
+    <button class="icon-btn side-close" type="button" id="side-close" aria-label="Close menu">{{ icon("x", 20) }}</button>
+  </div>
+
+  <label class="side-search">
+    <span class="sr-only">Search courses</span>
+    {{ icon("search", 16) }}
+    <input type="search" id="side-search" placeholder="Search courses" autocomplete="off">
+  </label>
+
+  <nav class="side-scroll" aria-label="Study and courses">
+    <p class="label">Today</p>
+    <a class="side-link" href="/" {% if nav.active == "home" %}aria-current="page"{% endif %}><span class="name">Home</span></a>
+    <a class="side-link" href="/study"><span class="name">Review</span>{% if nav.due %}<span class="n on" title="Due today">{{ nav.due }}</span>{% endif %}</a>
+    <a class="side-link" href="/study?mode=practice"><span class="name">Practise questions</span></a>
+
+    <p class="label">Courses</p>
+    <div id="side-courses">
+      {% for c in nav.courses %}
+      <a class="side-link" href="/courses/{{ c.id }}" data-name="{{ c.name | lower }}" {% if nav.active == c.id %}aria-current="page"{% endif %}>
+        <span class="name">{{ c.name }}</span>
+        {% if c.due %}<span class="n on" title="Due today">{{ c.due }}</span>{% else %}<span class="n" title="Cards and questions">{{ c.total }}</span>{% endif %}
+      </a>
+      {% else %}
+      <p class="side-empty">No courses yet.</p>
+      {% endfor %}
+      <p class="side-empty" id="side-none" hidden>No course matches.</p>
+    </div>
+  </nav>
+
+  <div class="side-bottom">
+    <details class="side-new" id="new-course">
+      <summary class="btn btn-solid">{{ icon("plus", 16) }} New course</summary>
+      <form method="post" action="/courses">
+        <label class="sr-only" for="side-course-name">Course name</label>
+        <input id="side-course-name" name="name" placeholder="e.g. Musculoskeletal" required maxlength="120" autocomplete="off">
+        <button class="btn btn-ghost btn-sm" type="submit">Create</button>
+      </form>
+    </details>
+    <div class="side-user">
+      <span class="label who">{{ user.name }}</span>
+      <form method="post" action="/logout"><button class="link-btn" type="submit">Sign out</button></form>
+    </div>
+  </div>
+</aside>

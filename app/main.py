@@ -163,6 +163,21 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
                 out[course_id]["learned"] += n
         return out
 
+    def nav_context(db: Session, user: User, now: datetime, tzo: int, active) -> dict:
+        """What the left menu needs: every course with its due count, and the total due."""
+        courses = list(db.scalars(select(Course).where(Course.user_id == user.id).order_by(Course.id.desc())))
+        per_kind = kind_counts(db, [c.id for c in courses])
+        rows = []
+        for course in courses:
+            due, fresh = srs.counts(db, user.id, course.id, now, config.NEW_PER_DAY, tzo)
+            k = per_kind[course.id]
+            rows.append(
+                {"id": course.id, "name": course.name, "course": course, "due": due + fresh, "due_only": due,
+                 "fresh": fresh, **k, "total": k["card"] + k["question"]}
+            )
+        due_all, fresh_all = srs.counts(db, user.id, None, now, config.NEW_PER_DAY, tzo)
+        return {"courses": rows, "due": due_all + fresh_all, "due_only": due_all, "fresh": fresh_all, "active": active}
+
     # ------------------------------------------------------------- generation
 
     def process_source(source_id: int) -> None:
@@ -294,14 +309,9 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
     def home(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
         now = datetime.now(timezone.utc)
         tzo = tz_offset(request)
-        courses = list(db.scalars(select(Course).where(Course.user_id == user.id).order_by(Course.id.desc())))
-        per_kind = kind_counts(db, [c.id for c in courses])
-        cards = []
-        for course in courses:
-            due, fresh = srs.counts(db, user.id, course.id, now, config.NEW_PER_DAY, tzo)
-            k = per_kind[course.id]
-            cards.append({"course": course, "due": due, "fresh": fresh, **k, "total": k["card"] + k["question"]})
-        due_all, fresh_all = srs.counts(db, user.id, None, now, config.NEW_PER_DAY, tzo)
+        nav = nav_context(db, user, now, tzo, "home")
+        cards = [{**c, "due": c["due_only"]} for c in nav["courses"]]
+        due_all, fresh_all = nav["due_only"], nav["fresh"]
         total = sum(c["total"] for c in cards)
         learned = sum(c["learned"] for c in cards)
 
@@ -317,6 +327,7 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
             request,
             "home.html",
             user=user,
+            nav=nav,
             greeting=greeting,
             courses=cards,
             due=due_all,
@@ -377,6 +388,7 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
             request,
             "course.html",
             user=user,
+            nav=nav_context(db, user, now, tz_offset(request), course.id),
             course=course,
             tab=tab,
             due=due,
