@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}QBank{% endblock %}
+{% block body_class %}world{% endblock %}
+{% block body %}
+<header class="topbar">
+  <a class="wordmark" href="/">QBank</a>
+  <nav class="topbar-right">
+    <span class="label">{{ today }}</span>
+    <span class="label who">{{ user.name }}</span>
+    <form method="post" action="/logout"><button class="link-btn" type="submit">Sign out</button></form>
+  </nav>
+</header>
+
+<main class="home">
+  <section class="hero">
+    <div class="hero-text rise">
+      <h1>{{ greeting }},<br><em>{{ user.name }}</em>.</h1>
+      {% if due + fresh > 0 %}
+        <p class="lead">
+          {% if due and fresh %}<b>{{ due }}</b> to review and <b>{{ fresh }}</b> new today.
+          {% elif due %}<b>{{ due }}</b> to review today.
+          {% else %}<b>{{ fresh }}</b> new {{ "item" if fresh == 1 else "items" }} ready to learn today.{% endif %}
+          About {{ [((due + fresh) * 0.4) | round | int, 1] | max }} minutes.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-pill btn-lg" href="/study">Start today's review {{ icon("arrow-right") }}</a>
+          <a class="text-link" href="#courses">All courses</a>
+        </div>
+      {% elif total %}
+        <p class="lead">You're caught up. Nothing is due right now, so add a lecture or practise some questions.</p>
+        <div class="hero-actions">
+          <a class="btn btn-pill btn-lg" href="#courses">Go to your courses {{ icon("arrow-right") }}</a>
+          <a class="text-link" href="/study?mode=practice">Practise questions</a>
+        </div>
+      {% else %}
+        <p class="lead">Make a course, drop in a lecture, and your first cards and questions will be ready in a few minutes.</p>
+        <div class="hero-actions">
+          <a class="btn btn-pill btn-lg" href="#new-course">Make your first course {{ icon("arrow-right") }}</a>
+        </div>
+      {% endif %}
+    </div>
+
+    <figure class="globe-wrap rise rise-2">
+      <canvas id="globe" data-total="{{ total }}" data-learned="{{ learned }}" aria-hidden="true"></canvas>
+      <figcaption class="label">Each bright dot is something you've learned · {{ learned }} of {{ total }}</figcaption>
+    </figure>
+
+    <dl class="stats rise rise-3">
+      <div>
+        <dt class="label">Due today</dt>
+        <dd class="big">{{ due + fresh }}</dd>
+        <dd class="sub">{{ due }} review · {{ fresh }} new</dd>
+      </div>
+      <div>
+        <dt class="label">Recall</dt>
+        <dd class="big">{% if accuracy is not none %}{{ accuracy }}%{% else %}–{% endif %}</dd>
+        <dd class="sub">{% if answered %}{{ recalled }} of {{ answered }} answers{% else %}No answers yet{% endif %}</dd>
+      </div>
+      <div>
+        <dt class="label">Study streak</dt>
+        <dd class="big">{{ streak }} <small>{{ "day" if streak == 1 else "days" }}</small></dd>
+        <dd class="sub streak-row" aria-label="Last 14 days">{% for on in last14 %}<i class="{{ 'on' if on }}{{ ' today' if loop.last }}"></i>{% endfor %}</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="courses" id="courses">
+    <div class="section-head">
+      <h2>Your courses</h2>
+    </div>
+    <div class="course-grid">
+      {% for c in courses %}
+      <a class="glass course-card" href="/courses/{{ c.course.id }}">
+        <div class="course-card-top">
+          <h3>{{ c.course.name }}</h3>
+          {% if c.due + c.fresh %}<span class="pill-count">{{ c.due + c.fresh }} due</span>{% endif %}
+        </div>
+        <p class="meta">{{ c.card }} {{ "card" if c.card == 1 else "cards" }} · {{ c.question }} {{ "question" if c.question == 1 else "questions" }}</p>
+        <div class="bar" role="img" aria-label="{{ c.learned }} of {{ c.total }} learned"><i style="width:{{ (100 * c.learned / c.total) | round | int if c.total else 0 }}%"></i></div>
+        <p class="meta small">{{ c.learned }} of {{ c.total }} learned</p>
+      </a>
+      {% endfor %}
+      <form class="glass course-card new-course" id="new-course" method="post" action="/courses">
+        <label class="label" for="course-name">New course</label>
+        <input id="course-name" name="name" placeholder="e.g. Musculoskeletal" required maxlength="120" autocomplete="off">
+        <button class="btn btn-ghost" type="submit">{{ icon("plus", 16) }} Create course</button>
+      </form>
+    </div>
+  </section>
+</main>
+{% endblock %}
+{% block scripts %}<script src="/static/js/globe.js" defer></script>{% endblock %}

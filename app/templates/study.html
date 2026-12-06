@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Study · QBank{% endblock %}
+{% block color_scheme %}light dark{% endblock %}
+{% block body_class %}paper{% endblock %}
+{% block body %}
+<div class="study" id="study"
+     data-course="{{ course.id if course else '' }}" data-mode="{{ mode }}" data-back="{{ back }}">
+  <div class="study-progress" role="progressbar" aria-label="Session progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="progress-fill"></i></div>
+  <header class="study-bar">
+    <a class="study-exit" href="{{ back }}" aria-label="Leave session">{{ icon("x", 20) }}</a>
+    <p class="study-title">{{ course.name if course else "All courses" }}<span>{{ "Practice" if mode == "practice" else "Today's review" }}</span></p>
+    <p class="study-count label" id="count" aria-live="polite"></p>
+  </header>
+
+  <main class="study-main" id="stage" aria-live="polite">
+    <p class="study-loading">{{ icon("loader-circle", 20) }} Getting your session ready…</p>
+  </main>
+
+  <footer class="study-actions" id="actions"></footer>
+</div>
+
+<template id="icon-check">{{ icon("circle-check", 20) }}</template>
+<template id="icon-x">{{ icon("circle-x", 20) }}</template>
+<template id="icon-arrow">{{ icon("arrow-right", 18) }}</template>
+{% endblock %}
+{% block scripts %}<script src="/static/js/study.js" defer></script>{% endblock %}
