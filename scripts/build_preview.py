@@ -1,0 +1,242 @@
+"""Build a static, click-through preview of QBank (sample data, nothing saved).
+
+Renders the real pages from a throwaway database, then writes them as plain files with a
+small script standing in for the server. Usage: python scripts/build_preview.py OUT_DIR
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+os.environ["QBANK_DATA_DIR"] = tempfile.mkdtemp(prefix="qbank-preview-")
+os.environ.setdefault("QBANK_SECRET_KEY", "preview")
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app.main import create_app  # noqa: E402
+
+SHIM = r"""
+// Preview only: stands in for the server so the real pages can be clicked through.
+(function () {
+  "use strict";
+  var DATA = window.QBANK_PREVIEW;
+  window.confirm = function () { return true; };
+
+  function toast(text) {
+    var el = document.getElementById("pv-toast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "pv-toast";
+      el.setAttribute("role", "status");
+      el.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99;max-width:min(92vw,520px);" +
+        "background:#151a24;color:#fff;font:500 14px/1.4 'Instrument Sans',sans-serif;padding:12px 16px;border-radius:8px;" +
+        "box-shadow:0 12px 40px -12px rgba(0,0,0,.5);transition:opacity .2s";
+      document.body.appendChild(el);
+    }
+    el.textContent = text;
+    el.style.opacity = "1";
+    clearTimeout(toast.t);
+    toast.t = setTimeout(function () { el.style.opacity = "0"; }, 3200);
+  }
+  var SAVED = "This is a preview with sample data, so that isn't saved. It works in the real app.";
+
+  function target(href) {
+    var url = new URL(href, "http://qbank.local" + (window.QBANK_PATH || "/"));
+    var path = url.pathname, tab = url.searchParams.get("tab");
+    if (path === "/") return "home.html";
+    if (path === "/login") return "login.html";
+    if (path === "/signup") return "signup.html";
+    if (path.indexOf("/courses/") === 0) return "course-" + (tab || "material") + ".html";
+    if (path === "/study") return url.searchParams.get("mode") === "practice" ? "practice.html" : "study.html";
+    return null;
+  }
+  function go(file) {
+    try { parent.postMessage({ qbankView: file.replace(".html", "") }, "*"); } catch (e) {}
+    location.href = file;
+  }
+
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[href]");
+    if (!a) return;
+    var href = a.getAttribute("href");
+    if (href.charAt(0) === "#") return;
+    e.preventDefault();
+    if (/\.html/.test(href)) return location.reload();
+    var file = target(href);
+    if (file) go(file); else toast(SAVED);
+  }, true);
+
+  function handleForm(form, e) {
+    if (e) e.preventDefault();
+    var action = form.getAttribute("action") || "";
+    if (action === "/logout") return go("login.html");
+    if (action === "/login" || action === "/signup") return go("home.html");
+    toast(SAVED);
+    var busy = document.getElementById("drop-busy");
+    if (busy && !busy.hidden) setTimeout(function () { location.reload(); }, 1600);
+  }
+  document.addEventListener("submit", function (e) {
+    if (e.defaultPrevented) return;
+    handleForm(e.target, e);
+  });
+  HTMLFormElement.prototype.submit = function () { handleForm(this); };
+
+  // A much-simplified scheduler: enough to make a session feel right.
+  var seen = {};
+  function review(id, body) {
+    var items = DATA.due.items.concat(DATA.practice.items);
+    var item = items.filter(function (i) { return i.id === id; })[0];
+    var correct = null, rating = body.rating;
+    if (item.kind === "question") {
+      correct = body.choice === item.payload.answer;
+      rating = !correct ? 1 : body.unsure ? 2 : 3;
+    }
+    if (body.practice) return { correct: correct, rating: rating, requeue: false, next: null, preview: null };
+    var step = seen[id] || 0;
+    var done = rating === 4 || (rating === 3 && step >= 1);
+    seen[id] = rating === 1 ? 0 : step + 1;
+    return {
+      correct: correct, rating: rating, requeue: !done,
+      next: done ? (rating === 4 ? "8 days" : "2 days") : "10 min",
+      preview: { 1: "1 min", 2: "6 min", 3: step >= 0 && rating !== 1 ? "2 days" : "10 min", 4: "8 days" }
+    };
+  }
+  function json(data) {
+    return Promise.resolve({ ok: true, status: 200, json: function () { return Promise.resolve(data); } });
+  }
+  window.fetch = function (url, options) {
+    url = String(url);
+    var m;
+    if (url.indexOf("/api/queue") === 0) {
+      return json(JSON.parse(JSON.stringify(url.indexOf("mode=practice") > 0 ? DATA.practice : DATA.due)));
+    }
+    if ((m = url.match(/^\/api\/items\/(\d+)\/review/))) {
+      return json(review(Number(m[1]), JSON.parse((options && options.body) || "{}")));
+    }
+    if (/^\/api\/items\/\d+\/delete/.test(url)) return json({ ok: true });
+    return json({ sources: [] });
+  };
+})();
+"""
+
+SHELL = """<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QBank preview</title>
+<style>
+  html,body{margin:0;height:100%;background:#06357f}
+  body{display:flex;flex-direction:column;font:500 12px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  .bar{flex:none;display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between;align-items:center;padding:7px 14px;
+    background:#041f4d;color:#a9c0e8;letter-spacing:.02em}
+  .bar b{color:#fff;font-weight:600}
+  .bar nav{display:flex;flex-wrap:wrap;gap:4px}
+  .bar button{font:inherit;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:6px;
+    padding:4px 9px;cursor:pointer}
+  .bar button:hover{background:rgba(255,255,255,.2)}
+  .bar button[aria-current="true"]{background:#fff;color:#06357f;border-color:#fff}
+  iframe{flex:1;width:100%;border:0;background:#06357f}
+</style>
+</head>
+<body>
+<div class="bar">
+  <span><b>QBank preview</b> · sample data, nothing is saved</span>
+  <nav aria-label="Screens">
+    <button type="button" data-view="home">Home</button>
+    <button type="button" data-view="course-material">Course</button>
+    <button type="button" data-view="course-outline">Outline</button>
+    <button type="button" data-view="study">Study</button>
+    <button type="button" data-view="practice">Practice</button>
+    <button type="button" data-view="login">Sign in</button>
+  </nav>
+</div>
+<iframe id="app" title="QBank"></iframe>
+<script>
+(function () {
+  var VIEWS = __VIEWS__;
+  var frame = document.getElementById("app");
+  var buttons = document.querySelectorAll("[data-view]");
+  function mark(view) {
+    buttons.forEach(function (b) {
+      var on = b.dataset.view === view ||
+        (b.dataset.view === "course-material" && (view === "course-cards" || view === "course-questions"));
+      b.setAttribute("aria-current", String(on));
+    });
+    if (location.hash.slice(1) !== view) { try { history.replaceState(null, "", "#" + view); } catch (e) {} }
+  }
+  function show(view) {
+    if (VIEWS.indexOf(view) < 0) view = "home";
+    frame.src = view + ".html";
+    mark(view);
+  }
+  buttons.forEach(function (b) { b.addEventListener("click", function () { show(b.dataset.view); }); });
+  window.addEventListener("message", function (e) {
+    if (e.source === frame.contentWindow && e.data && typeof e.data.qbankView === "string" && VIEWS.indexOf(e.data.qbankView) >= 0) {
+      mark(e.data.qbankView);
+    }
+  });
+  window.addEventListener("hashchange", function () {
+    var view = location.hash.slice(1);
+    if (VIEWS.indexOf(view) >= 0 && frame.src.indexOf(view + ".html") < 0) show(view);
+  });
+  show(location.hash.slice(1) || "home");
+})();
+</script>
+</body>
+</html>
+"""
+
+
+def localise(html: str, path: str) -> str:
+    """Make a rendered page work as a plain file next to its assets."""
+    html = html.replace("<!doctype html>", "<!DOCTYPE html>", 1)
+    html = re.sub(r"<script>document\.cookie.*?</script>\n?", "", html)
+    html = html.replace('"/static/', '"static/')
+    inject = (
+        f"<script>window.QBANK_PATH = {json.dumps(path)};</script>"
+        '<script src="preview-data.js"></script><script src="preview.js"></script>'
+    )
+    return html.replace("</head>", inject + "\n</head>", 1)
+
+
+def main(out: Path) -> None:
+    if out.exists():
+        shutil.rmtree(out)
+    shutil.copytree(ROOT / "app" / "static", out / "static")
+    css = out / "static" / "css" / "app.css"
+    css.write_text(css.read_text().replace('url("/static/fonts/', 'url("../fonts/'))
+
+    app = create_app(f"sqlite:///{Path(os.environ['QBANK_DATA_DIR']) / 'preview.db'}")
+    views: dict[str, str] = {}
+    with TestClient(app) as client:
+        views["login"] = localise(client.get("/login").text, "/login")
+        views["signup"] = localise(client.get("/signup").text, "/signup")
+        client.post("/signup", data={"name": "Sabo", "email": "sabo@example.com", "password": "preview-only"})
+        views["home"] = localise(client.get("/").text, "/")
+        for tab in ("material", "outline", "cards", "questions"):
+            views[f"course-{tab}"] = localise(client.get(f"/courses/1?tab={tab}").text, "/courses/1")
+        views["study"] = localise(client.get("/study").text, "/study")
+        views["practice"] = localise(client.get("/study?mode=practice").text, "/study")
+        data = {
+            "due": client.get("/api/queue").json(),
+            "practice": client.get("/api/queue?mode=practice").json(),
+        }
+    for name, html in views.items():
+        (out / f"{name}.html").write_text(html)
+    (out / "preview-data.js").write_text("window.QBANK_PREVIEW = " + json.dumps(data) + ";\n")
+    (out / "preview.js").write_text(SHIM.lstrip())
+    (out / "index.html").write_text(SHELL.replace("__VIEWS__", json.dumps(sorted(views))))
+    print(f"Wrote {len(views)} screens to {out}")
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]).resolve())

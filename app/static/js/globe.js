@@ -83,6 +83,7 @@
 
   let last = performance.now();
   function frame(now) {
+    if (!canvas.isConnected) return;
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
     if (!dragging) {
