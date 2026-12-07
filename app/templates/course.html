@@ -61,7 +61,7 @@
       {% endif %}
       {% if n_cards + n_questions %}
       <div class="course-progress">
-        <div class="bar" role="img" aria-label="{{ learned }} of {{ n_cards + n_questions }} learned"><i style="width:{{ (100 * learned / (n_cards + n_questions)) | round | int }}%"></i></div>
+        <canvas class="globe mini" data-total="{{ n_cards + n_questions }}" data-learned="{{ learned }}" role="img" aria-label="{{ learned }} of {{ n_cards + n_questions }} learned"></canvas>
         <span><b>{{ learned }}</b> of {{ n_cards + n_questions }} learned</span>
       </div>
       {% endif %}
@@ -186,4 +186,4 @@
 
 </main>
 {% endblock %}
-{% block scripts %}<script src="/static/js/nav.js" defer></script><script src="/static/js/edit.js" defer></script><script src="/static/js/items.js" defer></script><script src="/static/js/course.js" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/js/nav.js" defer></script><script src="/static/js/edit.js" defer></script><script src="/static/js/items.js" defer></script><script src="/static/js/course.js" defer></script><script src="/static/js/globe.js" defer></script>{% endblock %}

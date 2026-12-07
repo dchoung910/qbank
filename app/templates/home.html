@@ -164,8 +164,8 @@
             </div>
             <h3>{{ c.course.name }}</h3>
             <p class="meta">{{ c.card }} {{ "card" if c.card == 1 else "cards" }} · {{ c.question }} {{ "question" if c.question == 1 else "questions" }}</p>
-            <div class="bar" role="img" aria-label="{{ c.learned }} of {{ c.total }} learned"><i style="width:{{ (100 * c.learned / c.total) | round | int if c.total else 0 }}%"></i></div>
-            <p class="meta small">{{ c.learned }} of {{ c.total }} learned</p>
+            <p class="card-globe"><canvas class="globe mini" data-total="{{ c.total }}" data-learned="{{ c.learned }}" role="img" aria-label="{{ c.learned }} of {{ c.total }} learned"></canvas>
+              <span class="meta small"><b>{{ c.learned }}</b> of {{ c.total }} learned</span></p>
           </a>
           {% endfor %}
           <a class="course-add" href="/new">{{ icon("plus") }}<span>Add a course</span></a>

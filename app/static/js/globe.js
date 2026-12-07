@@ -1,16 +1,20 @@
-// The one living thing on Home: a slowly turning globe of dots.
-// A faint lattice gives it shape; each item in your courses is a soft dot, and it turns white once learned.
+// Progress globes: a slowly turning globe of dots that turn white as things are learned.
+// The big one on Home shows each item as its own dot on a faint lattice. Small ones (class "mini",
+// on course cards and course pages) have fewer dots and simply light up the learned share of them.
 (function () {
   "use strict";
 
-  const canvas = document.getElementById("globe");
-  if (!canvas) return;
+  document.querySelectorAll("canvas#globe, canvas.globe").forEach(setup);
+
+  function setup(canvas) {
+  const mini = canvas.classList.contains("mini");
   const ctx = canvas.getContext("2d");
   const total = Number(canvas.dataset.total) || 0;
   const learned = Number(canvas.dataset.learned) || 0;
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const COUNT = 760;
+  const COUNT = mini ? 150 : 760;
+  const SCALE = mini ? 0.5 : 1; // dot size
   const TURN_SECONDS = 100;
   const TILT = 0.38;
 
@@ -31,7 +35,7 @@
     const j = Math.floor(rand() * (i + 1));
     [order[i], order[j]] = [order[j], order[i]];
   }
-  const shown = Math.min(total, COUNT);
+  const shown = mini ? (total ? COUNT : 0) : Math.min(total, COUNT);
   const shownLearned = total ? Math.round((learned / total) * shown) : 0;
   for (let i = 0; i < shown; i++) points[order[i]].kind = i < shownLearned ? 2 : 1;
 
@@ -76,7 +80,7 @@
         ctx.fillStyle = "rgba(163,156,136," + alpha.toFixed(3) + ")";
       }
       ctx.beginPath();
-      ctx.arc(cx + x * radius, cy - y * radius, r, 0, Math.PI * 2);
+      ctx.arc(cx + x * radius, cy - y * radius, r * SCALE, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -94,7 +98,7 @@
     requestAnimationFrame(frame);
   }
 
-  canvas.addEventListener("pointerdown", (e) => {
+  if (!mini) canvas.addEventListener("pointerdown", (e) => {
     dragging = true;
     lastX = e.clientX;
     velocity = 0;
@@ -119,4 +123,5 @@
   resize();
   draw();
   if (!reduced) requestAnimationFrame(frame);
+  }
 })();

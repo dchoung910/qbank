@@ -933,3 +933,9 @@ main.course .tabs{margin:var(--s3) 0 var(--s5)}
 .cal-day i,.k-due{background:var(--sky)}
 .cal-rows .when a{color:var(--sky)}
 .study-progress i,.sec i{background:var(--sky)}
+
+/* Small progress globes on course cards and course pages. */
+canvas.globe.mini{display:block;flex:none;width:44px;aspect-ratio:1}
+.card-globe{margin-top:auto;display:flex;align-items:center;gap:var(--s3)}
+.card-globe b{color:var(--paper)}
+.course-progress canvas.globe.mini{width:48px}
