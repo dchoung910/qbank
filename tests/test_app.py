@@ -437,3 +437,9 @@ def test_home_drop_zone_starts_a_course(signed_in):
                follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"].startswith("/courses/")
     assert "Histology" in html.unescape(c.get(r.headers["location"]).text)
+
+
+def test_build_a_test_from_a_course_is_focused_on_it(signed_in):
+    page = html.unescape(signed_in.get("/tests?course=1").text)
+    assert "Test Sample: Gluteal region" in page and "Quick tests" not in page
+    assert "Quick tests" in html.unescape(signed_in.get("/tests").text)

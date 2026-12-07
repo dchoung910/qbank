@@ -6,10 +6,12 @@
 
 <main class="course tests">
   <section class="course-head tests-head rise">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span class="sep" aria-hidden="true">/</span> <h1>Tests</h1></nav>
+    {% set focus = groups | selectattr("id", "equalto", pre_course) | first if pre_course is not none else none %}
+    {% set focus_name = (lecture.title if lecture else focus.name ~ (" · Week " ~ pre_week if pre_week is not none else "")) if (lecture or focus) else none %}
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span class="sep" aria-hidden="true">/</span> {% if focus_name %}<a href="/tests">Tests</a> <span class="sep" aria-hidden="true">/</span> <h1>{{ focus_name }}</h1>{% else %}<h1>Tests</h1>{% endif %}</nav>
   </section>
 
-  {% if resume %}
+  {% if resume and not focus_name %}
   <div class="resume rise" id="resume" data-test="{{ resume.id }}">
   <a class="resume-link" href="/tests/{{ resume.id }}">
     <span class="resume-icon">{{ icon("timer" if resume.mode == "timed" else "clipboard-list", 20) }}</span>
@@ -33,7 +35,7 @@
   {% else %}
     {% if error %}<p class="form-error" role="alert">{{ icon("triangle-alert", 16) }} {{ error }}</p>{% endif %}
 
-    {% if not lecture %}
+    {% if not focus_name %}
     <h2 class="section-head">Quick tests <span>One click, up to 20 questions, tutor mode</span></h2>
     <div class="quick">
       {% for q in quick %}
@@ -50,7 +52,7 @@
     </div>
     {% endif %}
 
-    <h2 class="section-head">{{ "Test this lecture" if lecture else "Custom test" }} <span>Choose exactly what goes in</span></h2>
+    <h2 class="section-head">{{ "Test this lecture" if lecture else ("Test " ~ focus_name) if focus_name else "Custom test" }} <span>{% if focus and not lecture %}Only this {{ "week" if pre_week is not none else "course" }} is ticked. Add others below if you like.{% else %}Choose exactly what goes in{% endif %}</span></h2>
     <form class="glass builder" id="builder" method="post" action="/tests">
       <div class="build-row">
         <p class="build-label"><b>From</b><span>What it covers</span></p>

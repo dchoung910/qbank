@@ -57,7 +57,7 @@ SHIM = r"""
     if (path === "/new") return "new.html";
     if (path.indexOf("/courses/") === 0) return "course-" + (tab || "material") + ".html";
     if (path === "/study") return url.searchParams.get("course") || url.searchParams.get("lecture") ? "study-course.html" : "study.html";
-    if (path === "/tests") return "tests.html";
+    if (path === "/tests") return url.searchParams.get("course") || url.searchParams.get("lecture") ? "tests-course.html" : "tests.html";
     if (path === "/library") return "library.html";
     if (path.indexOf("/library/") === 0) return "library-course.html";
     if (/^\/tests\/\d+$/.test(path)) return "result.html";
@@ -444,6 +444,7 @@ def main(out: Path) -> None:
                            started_at=when, finished_at=when + timedelta(minutes=n)))
             db.commit()
         views["tests"] = localise(client.get("/tests").text, "/tests")
+        views["tests-course"] = localise(client.get("/tests?course=1").text, "/tests?course=1")
         # Stock the library with courses shared by a few other students.
         from datetime import datetime, timedelta, timezone
 
