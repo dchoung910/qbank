@@ -7,6 +7,17 @@
   src:url("/static/fonts/fraunces-latin-opsz-normal.woff2") format("woff2")}
 @font-face{font-family:"Fraunces";font-style:italic;font-weight:300 700;font-display:swap;
   src:url("/static/fonts/fraunces-latin-opsz-italic.woff2") format("woff2")}
+/* Headlines. If the files are absent the body face steps in. */
+@font-face{font-family:"Neue Regrade";font-style:normal;font-weight:300 499;font-display:swap;
+  src:url("/static/fonts/neue-regrade-regular.woff2") format("woff2")}
+@font-face{font-family:"Neue Regrade";font-style:normal;font-weight:500 700;font-display:swap;
+  src:url("/static/fonts/neue-regrade-semibold.woff2") format("woff2")}
+@font-face{font-family:"Neue Regrade";font-style:italic;font-weight:300 449;font-display:swap;
+  src:url("/static/fonts/neue-regrade-regular-italic.woff2") format("woff2")}
+@font-face{font-family:"Neue Regrade";font-style:italic;font-weight:450 549;font-display:swap;
+  src:url("/static/fonts/neue-regrade-medium-italic.woff2") format("woff2")}
+@font-face{font-family:"Neue Regrade";font-style:italic;font-weight:550 700;font-display:swap;
+  src:url("/static/fonts/neue-regrade-semibold-italic.woff2") format("woff2")}
 @font-face{font-family:"Instrument Sans";font-style:normal;font-weight:400 700;font-display:swap;
   src:url("/static/fonts/instrument-sans-latin-wght-normal.woff2") format("woff2")}
 
@@ -17,7 +28,7 @@
   --line:#dfd3a8; --soft:#ece0b6; --h-em:#ec7650;
   --ok:#1f7148; --ok-bg:#dcebc4; --warn:#8f5700; --bad:#b8352a; --bad-bg:#f8dccb;
   --glass:rgba(255,255,255,.07); --glass-2:rgba(255,255,255,.12); --glass-line:rgba(255,255,255,.16);
-  --serif:"Fraunces",Georgia,"Times New Roman",serif;
+  --serif:"Neue Regrade","Instrument Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   --sans:"Instrument Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px; --s8:64px; --s9:96px;
   --ease:cubic-bezier(.22,1,.36,1);

@@ -11,3 +11,6 @@ dist/
 data/
 *.db
 *.db-journal
+
+# Neue Regrade: licence not confirmed for redistribution, so the files stay out of the public repo.
+app/static/fonts/neue-regrade-*.woff2
