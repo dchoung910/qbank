@@ -988,3 +988,15 @@ main.course > .course-row{display:block}
 /* The left menu is the same frosted glass as the top bar. */
 .side{background:rgba(13,13,12,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-right-color:rgba(255,255,255,.07)}
 @media (max-width:900px){.side{background:rgba(13,13,12,.86)}}
+
+/* Dark cards are a subtle frosted glass: a faint tint, a soft blur of what is behind, a hairline edge.
+   Quieter than the menu and top bar. Cream sheets and colour tiles stay solid. */
+.glass,.widget,.drop,.w-courses .course-card{
+  background:rgba(255,255,255,.04);
+  backdrop-filter:blur(10px) saturate(1.15);-webkit-backdrop-filter:blur(10px) saturate(1.15);
+  border-color:rgba(255,255,255,.1);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.drop{border-color:rgba(255,255,255,.3)}
+.w-courses .course-card,.w-courses a.course-card:hover{background:rgba(255,255,255,.04)}
+.widget.open{background:#161614;backdrop-filter:none;-webkit-backdrop-filter:none}
+.course-band{backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;background:none}
