@@ -18,13 +18,13 @@
       <span class="meta">{{ "Timed" if resume.mode == "timed" else "Tutor" }} · {{ resume.answers | length }} of {{ resume.total }} answered</span></span>
     <span class="btn btn-pill btn-sm">Continue {{ icon("arrow-right", 15) }}</span>
   </a>
-  <button class="resume-x" type="button" id="resume-x" aria-label="Hide this reminder" title="Hide. The test stays in History.">{{ icon("x", 18) }}</button>
+  <button class="resume-x" type="button" id="resume-x" aria-label="Hide this reminder" title="Hide. The test stays in All tests.">{{ icon("x", 18) }}</button>
   </div>
   {% endif %}
 
   <div class="tabs tests-tabs" role="tablist" aria-label="Tests">
     <a href="#new" role="tab" id="tab-new" aria-controls="panel-new" aria-current="page">New test</a>
-    <a href="#history" role="tab" id="tab-history" aria-controls="panel-history">History <span>{{ stats.taken }}</span></a>
+    <a href="#history" role="tab" id="tab-history" aria-controls="panel-history">All tests <span>{{ past | length }}</span></a>
   </div>
 
   <section id="panel-new" role="tabpanel" aria-labelledby="tab-new">

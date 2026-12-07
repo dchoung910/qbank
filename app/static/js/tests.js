@@ -1,9 +1,9 @@
-// Tests: the New test / History tabs, and the custom builder's live counts.
+// Tests: the New test / All tests tabs, and the custom builder's live counts.
 (function () {
   "use strict";
 
   // ------------------------------------------------- unfinished-test banner
-  // The x only hides the reminder; the test itself stays in History.
+  // The x only hides the reminder; the test itself stays in All tests.
   const resume = document.getElementById("resume");
   if (resume) {
     const key = "qbank-resume-hidden";

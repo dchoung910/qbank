@@ -422,7 +422,7 @@ def main(out: Path) -> None:
         client.post("/api/tests/2/answer", json={"item": sat[2]["id"], "choice": sat[2]["payload"]["answer"]})
         client.post("/api/tests/2/finish")
         views["result"] = localise(client.get("/tests/2").text, "/tests/2")
-        # A term's worth of test history, so the History tab and its trend have something to show.
+        # A term's worth of test history, so the All tests tab and its trend have something to show.
         from datetime import datetime, timedelta, timezone
 
         from sqlalchemy.orm import Session as _S2
