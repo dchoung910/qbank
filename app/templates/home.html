@@ -120,7 +120,7 @@
         </label>
         <div class="course-grid" id="courses" data-sortable>
           {% for c in sort_courses(courses, request) %}
-          <a class="glass course-card" href="/courses/{{ c.course.id }}" data-name="{{ c.name | lower }}" data-recent="{{ c.recent }}" data-due="{{ c.due + c.fresh }}" data-new="{{ c.id }}">
+          <a class="glass course-card tone-{{ tone(c.course) }}" href="/courses/{{ c.course.id }}" data-name="{{ c.name | lower }}" data-recent="{{ c.recent }}" data-due="{{ c.due + c.fresh }}" data-new="{{ c.id }}">
             <div class="course-card-top">
               <h3>{{ c.course.name }}</h3>
               {% if c.due + c.fresh %}<span class="pill-count">{{ c.due + c.fresh }} due</span>{% endif %}

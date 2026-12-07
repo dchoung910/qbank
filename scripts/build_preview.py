@@ -363,7 +363,8 @@ def main(out: Path) -> None:
                 ], 4, 4, 9),
             }
             for name, (week, deck, learned_n, due_n, days_ago) in extra.items():
-                course = _Course(user_id=1, name=name, touched_at=now - _td(days=days_ago, hours=1))
+                course = _Course(user_id=1, name=name, color=(1 + list(extra).index(name)) % 4,
+                                 touched_at=now - _td(days=days_ago, hours=1))
                 lecture = _Source(course=course, title=name.split(": ")[-1].capitalize() + " lecture", text="", status="ready", week=week)
                 for n, (front, back, topic) in enumerate(deck):
                     card = _Item(source=lecture, kind="card", topic=topic, payload={"front": front, "back": back})

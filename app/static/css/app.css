@@ -155,9 +155,6 @@ a.top-new[aria-current]{background:transparent;color:var(--paper);box-shadow:ins
 .sort-wide{align-self:flex-start;font-size:13px;font-weight:500;border:1px solid rgba(246,236,201,.22);border-radius:8px;padding:2px 12px}
 .world .sort-wide select{font-weight:600;color:var(--paper)}
 .side-course .chip{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:7px;background:var(--coral);color:var(--ink);font:700 11px/1 var(--sans)}
-.side-course:nth-child(4n+2) .chip{background:var(--sun)}
-.side-course:nth-child(4n+3) .chip{background:var(--sage)}
-.side-course:nth-child(4n+4) .chip{background:var(--sky)}
 /* collapsed to icons */
 @media (min-width:901px){
   .side.mini{width:68px;padding-inline:var(--s2)}
@@ -656,17 +653,19 @@ body.widget-open{overflow:hidden}
   color:var(--dim);font:600 13px/1 var(--sans);cursor:pointer;transition:scale .15s,background-color .15s}
 .cal-day.blank{border:0;cursor:default}
 .cal-day:hover:not(.blank){scale:1.08}
-/* one mark per meaning: cream = studied, yellow = exam or deadline, coral dot = reviews due */
-.cal-day.studied{background:var(--paper);color:var(--ink);border:0}
+/* one mark per meaning: soft tint = studied, yellow = exam or deadline, coral dot = reviews due.
+   Studied days stay quiet so the exam dates are what the eye lands on. */
+.cal-day.studied{background:rgba(246,236,201,.13);color:var(--paper);border:0}
 .cal-day.event{background:var(--sun);color:var(--ink);border:0;font-weight:700}
 .cal-day i{position:absolute;left:50%;bottom:11%;translate:-50% 0;width:5px;height:5px;border-radius:50%;background:var(--coral)}
 .cal-day.today{border:2px solid var(--paper);color:var(--paper)}
-.cal-day.today.studied,.cal-day.today.event{border:0;box-shadow:0 0 0 2px #1b1b19,0 0 0 4px var(--paper);color:var(--ink)}
+.cal-day.today.studied,.cal-day.today.event{border:0;box-shadow:0 0 0 2px #1b1b19,0 0 0 4px var(--paper)}
+.cal-day.today.event{color:var(--ink)}
 .cal-day[aria-pressed="true"]:not(.studied):not(.event){background:rgba(246,236,201,.16);border-style:solid;border-color:rgba(246,236,201,.55);color:var(--paper)}
 .cal-day[aria-pressed="true"].studied,.cal-day[aria-pressed="true"].event{outline:2px solid rgba(246,236,201,.55);outline-offset:2px}
 .cal-day[aria-pressed="true"].today{outline-offset:5px}
 .k{flex:none;width:10px;height:10px;border-radius:50%}
-.k-studied{background:var(--paper)}
+.k-studied{background:rgba(246,236,201,.22)}
 .k-event{background:var(--sun)}
 .k-due{width:6px;height:6px;margin:2px;background:var(--coral)}
 .k-today{box-sizing:border-box;border:2px solid var(--paper)}
@@ -753,16 +752,9 @@ body.widget-open{overflow:hidden}
 .course-add:hover{color:var(--paper);border-color:var(--paper)}
 .course-add svg{width:20px;height:20px}
 
-/* Course and library cards are solid colour tiles, cycling through the palette. */
+/* Course and library cards are solid colour tiles, each in its course's own colour. */
 .course-grid .course-card{border:0;color:var(--ink);background:var(--coral);border-radius:10px;transition:translate .25s var(--ease)}
-.course-grid .course-card:nth-child(4n+2){background:var(--sun)}
-.course-grid .course-card:nth-child(4n+3){background:var(--sage)}
-.course-grid .course-card:nth-child(4n+4){background:var(--sky)}
 .course-grid a.course-card:hover{translate:0 -3px;border:0}
-.course-grid .course-card:nth-child(4n+1):hover{background:var(--coral)}
-.course-grid .course-card:nth-child(4n+2):hover{background:var(--sun)}
-.course-grid .course-card:nth-child(4n+3):hover{background:var(--sage)}
-.course-grid .course-card:nth-child(4n+4):hover{background:var(--sky)}
 .course-grid .course-card .meta{color:rgba(22,22,20,.74)}
 .world .course-grid .course-card .label{color:rgba(22,22,20,.62)}
 .course-grid .course-card .bar{background:rgba(22,22,20,.16)}
@@ -859,3 +851,8 @@ body.widget-open{overflow:hidden}
 .course-head{gap:var(--s3);padding:var(--s5) 0 var(--s5)}
 .course-head .lead{font-size:15px;color:rgba(255,255,255,.66)}
 .study-head{align-items:center}
+
+/* A course keeps one colour everywhere it appears. */
+.tone-0{--tone:var(--coral)}.tone-1{--tone:var(--sun)}.tone-2{--tone:var(--sage)}.tone-3{--tone:var(--sky)}
+.course-grid .course-card,.course-grid a.course-card:hover{background:var(--tone,var(--coral))}
+.side-course .chip{background:var(--tone,var(--coral))}

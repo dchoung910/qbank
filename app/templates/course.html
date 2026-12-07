@@ -7,11 +7,6 @@
 <main class="course" data-course="{{ course.id }}" data-processing="{{ 'true' if processing else 'false' }}">
   <section class="course-head rise">
     <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span class="sep" aria-hidden="true">/</span> <h1>{{ course.name }}</h1></nav>
-    <p class="lead">
-      {{ n_cards }} {{ "card" if n_cards == 1 else "cards" }} · {{ n_questions }} {{ "question" if n_questions == 1 else "questions" }} ·
-      {{ course.sources | length }} {{ "lecture" if course.sources | length == 1 else "lectures" }}
-      {% if n_cards + n_questions %} · {{ learned }} learned{% endif %}
-    </p>
     <div class="hero-actions">
       {% if due + fresh %}
         <a class="btn btn-pill btn-lg" href="/study?course={{ course.id }}">Study now · {{ due + fresh }} {{ icon("arrow-right") }}</a>

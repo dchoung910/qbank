@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Text, create_engine
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Text, create_engine, event, func, select
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 from sqlalchemy.types import TypeDecorator
 
@@ -64,6 +64,8 @@ class Course(Base):
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     # The shared course this one was copied from, if any. Kept even if the original goes away.
     copied_from_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    # Which palette colour the course wears everywhere (0-3). Set once, when the course is made.
+    color: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # Last opened, studied or added to; orders "recent" in the menu.
     touched_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
@@ -182,7 +184,8 @@ class Event(Base):
 _ADDED_COLUMNS = {
     "sources": {"week": "INTEGER", "opened_at": "DATETIME"},
     "users": {"home": "JSON"},
-    "courses": {"shared_at": "DATETIME", "description": "TEXT", "copied_from_id": "INTEGER", "touched_at": "DATETIME"},
+    "courses": {"shared_at": "DATETIME", "description": "TEXT", "copied_from_id": "INTEGER", "touched_at": "DATETIME",
+                "color": "INTEGER"},
 }
 
 
@@ -222,3 +225,21 @@ def make_engine(url: str | None = None):
 
 def make_session_factory(engine):
     return sessionmaker(engine, expire_on_commit=False)
+
+
+COURSE_COLORS = 4
+
+
+@event.listens_for(Course, "before_insert")
+def _give_course_a_color(mapper, connection, course) -> None:
+    """A new course takes the next palette colour after the user's existing ones, and keeps it."""
+    if course.color is None:
+        have = connection.execute(
+            select(func.count()).select_from(Course.__table__).where(Course.__table__.c.user_id == course.user_id)
+        ).scalar() or 0
+        course.color = have % COURSE_COLORS
+
+
+def course_tone(course) -> int:
+    """The colour index for a course; older rows without one fall back to their id."""
+    return course.color if course.color is not None else course.id % COURSE_COLORS

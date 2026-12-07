@@ -20,7 +20,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from . import auth, config, generate, ingest, sample, srs
 from .icons import ICONS
-from .models import Base, Course, Event, Item, Review, Source, Test, User, make_engine, make_session_factory, upgrade
+from .models import Base, Course, course_tone, Event, Item, Review, Source, Test, User, make_engine, make_session_factory, upgrade
 
 log = logging.getLogger("qbank")
 HERE = Path(__file__).resolve().parent
@@ -231,6 +231,7 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
 
     templates.env.globals["sort_courses"] = sort_courses
     templates.env.globals["COURSE_SORTS"] = COURSE_SORTS
+    templates.env.globals["tone"] = course_tone
 
     def page(request: Request, template: str, /, **context) -> HTMLResponse:
         return templates.TemplateResponse(request, template, context)

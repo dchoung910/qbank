@@ -29,7 +29,7 @@
     </div>
     <div id="side-courses" data-sortable>
       {% for c in sort_courses(nav.courses, request) %}
-      <a class="side-link side-course" href="/courses/{{ c.id }}" title="{{ c.name }}" data-name="{{ c.name | lower }}" data-recent="{{ c.recent }}" data-due="{{ c.due }}" data-new="{{ c.id }}" {% if nav.active == c.id %}aria-current="page"{% endif %}>
+      <a class="side-link side-course tone-{{ tone(c.course) }}" href="/courses/{{ c.id }}" title="{{ c.name }}" data-name="{{ c.name | lower }}" data-recent="{{ c.recent }}" data-due="{{ c.due }}" data-new="{{ c.id }}" {% if nav.active == c.id %}aria-current="page"{% endif %}>
         <span class="chip" aria-hidden="true">{{ c.name | replace("Sample: ", "") | first | upper }}</span>
         <span class="name">{{ c.name }}</span>
         {% if c.due %}<span class="n on" title="Due today">{{ c.due }}</span>{% else %}<span class="n" title="Cards and questions">{{ c.total }}</span>{% endif %}

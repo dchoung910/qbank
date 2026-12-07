@@ -390,7 +390,7 @@ def test_exam_dates_are_private(client):
 
 def test_courses_sort_by_recent_and_by_choice(signed_in):
     client = signed_in
-    side = lambda: re.findall(r'class="side-link side-course" href="/courses/(\d+)"', client.get("/tests").text)
+    side = lambda: re.findall(r'class="side-link side-course tone-\d" href="/courses/(\d+)"', client.get("/tests").text)
     zoo = new_course(client, "Zoology")
     anat = new_course(client, "Anatomy")
     assert side()[0] == str(anat)  # newest first until something is opened
@@ -398,6 +398,12 @@ def test_courses_sort_by_recent_and_by_choice(signed_in):
     assert side()[0] == str(zoo)  # opening a course brings it to the top
     client.cookies.set("csort", "name")
     assert side()[0] == str(anat)
+    # A course keeps its own colour however the list is sorted.
+    tone = lambda cid: re.search(rf'side-course tone-(\d)" href="/courses/{cid}"', client.get("/tests").text).group(1)
+    before = (tone(zoo), tone(anat))
+    assert before[0] != before[1]
+    client.cookies.set("csort", "recent")
+    assert (tone(zoo), tone(anat)) == before
     page = client.get("/").text
     assert "Recent</p>" not in page and 'id="search"' in page and 'class="top-nav"' in page
 
