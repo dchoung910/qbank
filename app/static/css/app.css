@@ -969,3 +969,12 @@ main.course .course-head{padding-bottom:var(--s5)}
 .course-band .course-actions{margin:0}
 main.course > .course-row{margin:0 0 var(--s5)}
 main.course .course-head{padding-bottom:var(--s5)}
+
+/* Tabs are plain text on a hairline, with an underline for the open one. No box, no pill. */
+.tabs{display:flex;gap:var(--s5);padding:0;border:0;border-bottom:1px solid rgba(246,236,201,.14);border-radius:0;background:none;width:100%}
+.tabs a{padding:10px 0 12px;border-radius:0;margin-bottom:-1px;border-bottom:2px solid transparent;font-size:15px;color:rgba(255,255,255,.6)}
+.tabs a:hover{color:var(--paper)}
+.tabs a span{background:none;padding:0;font-weight:500;font-size:12px;color:rgba(255,255,255,.45)}
+.tabs a[aria-current]{background:none;color:var(--paper);font-weight:600;border-bottom-color:var(--sky)}
+.tabs a[aria-current] span{background:none;color:rgba(255,255,255,.6)}
+main.course > .course-row{display:block}
