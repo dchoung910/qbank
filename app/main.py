@@ -105,8 +105,6 @@ WIDGETS = {
     "progress": "Your progress",
     "courses": "Your courses",
     "weak": "Needs another look",
-    "tests": "Recent tests",
-    "library": "New in the library",
 }
 WIDE_BY_DEFAULT = ["calendar", "courses"]
 
@@ -550,18 +548,6 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
             widgets=WIDGETS,
             calendar=calendar_data(db, user, now, tzo),
             weak=weak_topics(db, user, now),
-            recent_tests=list(
-                db.scalars(
-                    select(Test).where(Test.user_id == user.id, Test.finished_at.is_not(None))
-                    .order_by(Test.id.desc()).limit(4)
-                )
-            ),
-            shelf=list(
-                db.scalars(
-                    select(Course).where(Course.shared_at.is_not(None), Course.user_id != user.id)
-                    .order_by(Course.shared_at.desc()).limit(3)
-                )
-            ),
         )
 
     def calendar_data(db: Session, user: User, now: datetime, tzo: int) -> dict:

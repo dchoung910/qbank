@@ -341,16 +341,16 @@ def test_home_widgets_can_be_arranged(signed_in):
     first = client.get("/").text
     assert order(first)[:2] == ["calendar", "progress"] and 'class="widget w-calendar wide"' in first
 
-    r = client.put("/api/home", json={"order": ["progress", "bogus", "calendar"], "hidden": ["tests", "bogus"], "wide": ["weak"]})
+    r = client.put("/api/home", json={"order": ["progress", "bogus", "calendar"], "hidden": ["weak", "bogus"], "wide": ["progress"]})
     assert r.status_code == 200
     saved = r.json()
-    assert saved["order"][:2] == ["progress", "calendar"] and "bogus" not in saved["order"] and len(saved["order"]) == 6
-    assert saved["hidden"] == ["tests"] and saved["wide"] == ["weak"]
+    assert saved["order"][:2] == ["progress", "calendar"] and "bogus" not in saved["order"] and len(saved["order"]) == 4
+    assert saved["hidden"] == ["weak"] and saved["wide"] == ["progress"]
 
     page = client.get("/").text
     assert order(page)[:2] == ["progress", "calendar"]
-    assert 'class="widget w-weak wide"' in page and 'class="widget w-calendar wide"' not in page
-    assert re.search(r'data-widget="tests"[^>]*hidden', page)
+    assert 'class="widget w-progress wide"' in page and 'class="widget w-calendar wide"' not in page
+    assert re.search(r'data-widget="weak"[^>]*hidden', page)
 
     assert client.post("/home/reset", follow_redirects=False).status_code == 303
     assert order(client.get("/").text)[:2] == ["calendar", "progress"]

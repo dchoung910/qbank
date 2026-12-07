@@ -292,6 +292,53 @@ def main(out: Path) -> None:
                 _srs.apply_review(item, _srs.GOOD, now - _td(days=6))
                 _srs.apply_review(item, _srs.GOOD, now - _td(days=5))
                 item.due = now + _td(days=[0, 1, 1, 3, 4, 8][n], hours=3)
+            # More courses, so the home widget and the menu show what a term's worth looks like.
+            from app.models import Course as _Course, Source as _Source
+            extra = {
+                "Cardiology: heart failure": (3, [
+                    ("Which side of heart failure causes pulmonary oedema?", "Left-sided failure: pressure backs up into the pulmonary veins.", "Left heart failure"),
+                    ("What does a raised BNP suggest?", "Ventricular stretch, as in heart failure.", "Investigations"),
+                    ("Name three signs of right heart failure.", "Raised JVP, peripheral oedema, hepatomegaly.", "Right heart failure"),
+                    ("Which drug classes improve survival in HFrEF?", "ACE inhibitors or ARNI, beta blockers, MRAs and SGLT2 inhibitors.", "Treatment"),
+                    ("What ejection fraction defines HFrEF?", "40% or below.", "Definitions"),
+                    ("Why do loop diuretics help in heart failure?", "They relieve congestion; they do not improve survival.", "Treatment"),
+                ], 5, 2, 1),
+                "Renal physiology": (4, [
+                    ("Where is most filtered sodium reabsorbed?", "The proximal convoluted tubule, about two thirds.", "Tubular function"),
+                    ("What does the macula densa sense?", "Sodium chloride delivery to the distal tubule.", "Tubuloglomerular feedback"),
+                    ("Which segment do loop diuretics act on?", "The thick ascending limb, at NKCC2.", "Diuretics"),
+                    ("What is normal GFR in a healthy adult?", "About 100 to 125 mL/min.", "Filtration"),
+                    ("Where does ADH act?", "The collecting duct, inserting aquaporin-2 channels.", "Water balance"),
+                ], 2, 2, 3),
+                "Pharmacology: antibiotics": (5, [
+                    ("How do beta-lactams work?", "They block cell wall synthesis by binding penicillin-binding proteins.", "Beta-lactams"),
+                    ("Which antibiotic class risks tendon rupture?", "Fluoroquinolones.", "Adverse effects"),
+                    ("What must be monitored with vancomycin?", "Trough levels and renal function.", "Glycopeptides"),
+                    ("Which class is avoided in pregnancy because of teeth staining?", "Tetracyclines.", "Adverse effects"),
+                    ("What do macrolides bind?", "The 50S ribosomal subunit.", "Protein synthesis"),
+                    ("First-line for uncomplicated cystitis?", "Nitrofurantoin, depending on local guidance.", "Clinical use"),
+                    ("Why add clavulanic acid to amoxicillin?", "It inhibits beta-lactamase.", "Beta-lactams"),
+                ], 7, 0, 6),
+                "Neuroanatomy: brainstem": (6, [
+                    ("Which cranial nerves leave the midbrain?", "III and IV.", "Cranial nerves"),
+                    ("What does a lateral medullary lesion spare?", "Motor strength: the corticospinal tracts are medial.", "Wallenberg syndrome"),
+                    ("Where is the facial nerve nucleus?", "The pons.", "Cranial nerves"),
+                    ("Which artery supplies the lateral medulla?", "The posterior inferior cerebellar artery.", "Blood supply"),
+                ], 0, 0, 9),
+            }
+            for name, (week, deck, learned_n, due_n, days_ago) in extra.items():
+                course = _Course(user_id=1, name=name, touched_at=now - _td(days=days_ago, hours=1))
+                lecture = _Source(course=course, title=name.split(": ")[-1].capitalize() + " lecture", text="", status="ready", week=week)
+                for n, (front, back, topic) in enumerate(deck):
+                    card = _Item(source=lecture, kind="card", topic=topic, payload={"front": front, "back": back})
+                    course.items.append(card)
+                    if n < learned_n:
+                        _srs.apply_review(card, _srs.GOOD, now - _td(days=7))
+                        _srs.apply_review(card, _srs.GOOD, now - _td(days=6))
+                        card.due = now + (_td(hours=-2) if n < due_n else _td(days=4 + n))
+                db.add(course)
+            sample_course = db.get(_Course, 1)
+            sample_course.touched_at = now
             from app.models import Event as _Event
             for title, kind, ahead in (("Anatomy practical", "exam", 12), ("Case write-up", "deadline", 5), ("MSK block final", "exam", 38)):
                 db.add(_Event(user_id=1, title=title, kind=kind, day=(now + _td(days=ahead)).date().isoformat()))

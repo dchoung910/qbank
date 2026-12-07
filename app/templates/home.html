@@ -173,29 +173,6 @@
         <p class="widget-empty">Topics you miss most in the last 30 days show up here, so you know what to go back to.</p>
         {% endif %}
 
-      {% elif w == "tests" %}
-        {% if recent_tests %}
-        <ul class="wlist">
-          {% for t in recent_tests %}
-          <li><a href="/tests/{{ t.id }}"><span class="wlist-main"><b>{{ t.label }}</b><span>{{ "Timed" if t.mode == "timed" else "Tutor" }} · {{ t.total }} questions · {{ t.started_at.strftime("%b %-d") }}</span></span><span class="wlist-score">{{ (100 * (t.correct or 0) / t.total) | round | int if t.total else 0 }}%</span></a></li>
-          {% endfor %}
-        </ul>
-        {% else %}
-        <p class="widget-empty">Your test scores will collect here.</p>
-        {% endif %}
-        <a class="widget-more" href="/tests">Build a test {{ icon("arrow-right", 15) }}</a>
-
-      {% elif w == "library" %}
-        {% if shelf %}
-        <ul class="wlist">
-          {% for c in shelf %}
-          <li><a href="/library/{{ c.id }}"><span class="wlist-main"><b>{{ c.name }}</b><span>Shared by {{ c.user.name }}</span></span></a></li>
-          {% endfor %}
-        </ul>
-        {% else %}
-        <p class="widget-empty">Courses other students share will appear here.</p>
-        {% endif %}
-        <a class="widget-more" href="/library">Browse the library {{ icon("arrow-right", 15) }}</a>
       {% endif %}
       </div>
     </section>
