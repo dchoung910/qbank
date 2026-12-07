@@ -5,97 +5,168 @@
 {% include "_sidebar.html" %}
 
 <main class="course tests">
-  <section class="course-head rise">
+  <section class="course-head tests-head rise">
     <p class="label"><a href="/">The lab</a> / Tests</p>
-    <h1>Build a <em>test.</em></h1>
-    <p class="lead">Pick what it covers and how you want to sit it. Tests don't change your review schedule.</p>
+    <h1>Test <em>yourself.</em></h1>
+    <p class="lead">Board-style blocks from your own material. Tests never change your review schedule.</p>
   </section>
 
+  {% if resume %}
+  <a class="resume rise" href="/tests/{{ resume.id }}">
+    <span class="resume-icon">{{ icon("timer" if resume.mode == "timed" else "clipboard-list", 20) }}</span>
+    <span class="resume-text"><span class="label">Pick up where you stopped</span>
+      <b>{{ resume.label }}</b>
+      <span class="meta">{{ "Timed" if resume.mode == "timed" else "Tutor" }} · {{ resume.answers | length }} of {{ resume.total }} answered</span></span>
+    <span class="btn btn-pill btn-sm">Continue {{ icon("arrow-right", 15) }}</span>
+  </a>
+  {% endif %}
+
+  <div class="tabs tests-tabs" role="tablist" aria-label="Tests">
+    <a href="#new" role="tab" id="tab-new" aria-controls="panel-new" aria-current="page">New test</a>
+    <a href="#history" role="tab" id="tab-history" aria-controls="panel-history">History <span>{{ stats.taken }}</span></a>
+  </div>
+
+  <section id="panel-new" role="tabpanel" aria-labelledby="tab-new">
   {% if not groups %}
   <p class="empty">You don't have any questions yet. <a href="/new">Add a lecture</a> and they'll appear here.</p>
   {% else %}
-  <form class="builder rise rise-2" id="builder" method="post" action="/tests">
     {% if error %}<p class="form-error" role="alert">{{ icon("triangle-alert", 16) }} {{ error }}</p>{% endif %}
 
-    <fieldset class="glass build-step">
-      <legend class="label">1 · What it covers</legend>
-      {% if lecture %}
-      <input type="hidden" name="lecture" value="{{ lecture.id }}">
-      <p class="build-lecture">{{ icon("file-text", 18) }} <b>{{ lecture.title }}</b> <span class="meta">{{ lecture.course.name }}{% if lecture.week %} · Week {{ lecture.week }}{% endif %}</span>
-        <a class="text-link" href="/tests">Choose courses and weeks instead</a></p>
-      {% else %}
-      <div class="scope">
-        {% for g in groups %}
-        {% set course_on = pre_course == g.id and pre_week is none %}
-        <div class="scope-course" data-course="{{ g.id }}">
-          <label class="check scope-all"><input type="checkbox" data-all {% if course_on or (pre_course is none and groups | length == 1) %}checked{% endif %}> <b>{{ g.name }}</b> <span class="meta">{{ g.n }} {{ "question" if g.n == 1 else "questions" }}</span></label>
-          <div class="scope-weeks">
-            {% for w in g.weeks %}
-            <label class="chip-check"><input type="checkbox" name="scope" value="{{ g.id }}:{{ w.week }}"
-              {% if course_on or (pre_course is none and groups | length == 1) or (pre_course == g.id and pre_week == w.week) %}checked{% endif %}>
-              <span>{% if w.week %}Week {{ w.week }}{% else %}No week{% endif %} <i>{{ w.n }}</i></span></label>
+    {% if not lecture %}
+    <h2 class="section-head">Quick tests <span>One click, up to 20 questions, tutor mode</span></h2>
+    <div class="quick">
+      {% for q in quick %}
+      <form method="post" action="/tests">
+        <input type="hidden" name="quick" value="{{ q.key }}">
+        <button class="quick-card" type="submit" {% if not q.n %}disabled{% endif %}>
+          <span class="quick-n">{{ q.take }}</span>
+          <b>{{ q.title }}</b>
+          <span class="meta">{% if q.n %}{{ q.note }}{% elif q.key == "missed" %}Nothing missed yet.{% else %}Nothing here yet.{% endif %}</span>
+          <span class="quick-go">{{ icon("arrow-right", 16) }}</span>
+        </button>
+      </form>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <h2 class="section-head">{{ "Test this lecture" if lecture else "Custom test" }} <span>Choose exactly what goes in</span></h2>
+    <form class="glass builder" id="builder" method="post" action="/tests">
+      <div class="build-row">
+        <p class="build-label"><b>From</b><span>What it covers</span></p>
+        <div class="build-body">
+          {% if lecture %}
+          <input type="hidden" name="lecture" value="{{ lecture.id }}">
+          <p class="build-lecture">{{ icon("file-text", 18) }} <b>{{ lecture.title }}</b> <span class="meta">{{ lecture.course.name }}{% if lecture.week %} · Week {{ lecture.week }}{% endif %}</span>
+            <a class="text-link" href="/tests">Choose courses and weeks instead</a></p>
+          {% else %}
+          <div class="scope">
+            {% for g in groups %}
+            {% set course_on = (pre_course == g.id and pre_week is none) or pre_course is none %}
+            {% set partial = pre_course == g.id and pre_week is not none %}
+            <div class="scope-course{% if partial %} open{% endif %}" data-course="{{ g.id }}">
+              <div class="scope-top">
+                <label class="check scope-all"><input type="checkbox" data-all {% if course_on %}checked{% endif %}> <b>{{ g.name }}</b> <span class="meta" data-picked data-total="{{ g.n }}">{{ g.n }} {{ "question" if g.n == 1 else "questions" }}</span></label>
+                {% if g.weeks | length > 1 or (g.weeks | length == 1 and g.weeks[0].week) %}
+                <button class="link-btn scope-more" type="button" data-weeks aria-expanded="{{ 'true' if partial else 'false' }}">Pick weeks</button>
+                {% endif %}
+              </div>
+              <div class="scope-weeks">
+                {% for w in g.weeks %}
+                <label class="chip-check"><input type="checkbox" name="scope" value="{{ g.id }}:{{ w.week }}"
+                  {% if course_on or (pre_course == g.id and pre_week == w.week) %}checked{% endif %}>
+                  <span>{% if w.week %}Week {{ w.week }}{% else %}No week{% endif %} <i>{{ w.n }}</i></span></label>
+                {% endfor %}
+              </div>
+            </div>
             {% endfor %}
           </div>
+          {% endif %}
         </div>
-        {% endfor %}
       </div>
-      {% endif %}
-    </fieldset>
 
-    <fieldset class="glass build-step">
-      <legend class="label">2 · Which questions</legend>
-      <div class="seg" role="radiogroup" aria-label="Which questions">
-        <label><input type="radio" name="which" value="all" checked><span>All <i data-n="all"></i></span></label>
-        <label><input type="radio" name="which" value="unseen"><span>Never answered <i data-n="unseen"></i></span></label>
-        <label><input type="radio" name="which" value="missed"><span>Missed last time <i data-n="missed"></i></span></label>
+      <div class="build-row">
+        <p class="build-label"><b>Questions</b><span>Which ones, and how many</span></p>
+        <div class="build-body">
+          <div class="build-field"><span class="label">Draw from</span>
+            <div class="seg" role="radiogroup" aria-label="Draw from">
+              <label><input type="radio" name="which" value="all" checked><span>All <i data-n="all"></i></span></label>
+              <label><input type="radio" name="which" value="unseen"><span>Never answered <i data-n="unseen"></i></span></label>
+              <label><input type="radio" name="which" value="missed"><span>Missed last time <i data-n="missed"></i></span></label>
+            </div></div>
+          <div class="build-field"><span class="label">How many</span>
+            <div class="seg" role="radiogroup" aria-label="How many">
+              <label><input type="radio" name="count" value="10"><span>10</span></label>
+              <label><input type="radio" name="count" value="20" checked><span>20</span></label>
+              <label><input type="radio" name="count" value="40"><span>40</span></label>
+              <label><input type="radio" name="count" value="0"><span>All</span></label>
+            </div></div>
+        </div>
       </div>
-      <div class="seg" role="radiogroup" aria-label="How many">
-        <label><input type="radio" name="count" value="10"><span>10</span></label>
-        <label><input type="radio" name="count" value="20" checked><span>20</span></label>
-        <label><input type="radio" name="count" value="40"><span>40</span></label>
-        <label><input type="radio" name="count" value="0"><span>All</span></label>
-      </div>
-    </fieldset>
 
-    <fieldset class="glass build-step">
-      <legend class="label">3 · How you sit it</legend>
-      <div class="modes">
-        <label class="mode"><input type="radio" name="mode" value="tutor" checked>
-          <span><b>Tutor</b> See the answer and explanation after each question. No clock.</span></label>
-        <label class="mode"><input type="radio" name="mode" value="timed">
-          <span><b>Timed</b> Like exam day: 90 seconds a question, answers at the end.</span></label>
+      <div class="build-row">
+        <p class="build-label"><b>Mode</b><span>How you sit it</span></p>
+        <div class="build-body">
+          <div class="modes">
+            <label class="mode"><input type="radio" name="mode" value="tutor" checked>
+              <span><b>Tutor</b> See the answer and explanation after each question. No clock.</span></label>
+            <label class="mode"><input type="radio" name="mode" value="timed">
+              <span><b>Timed</b> Like exam day: a clock, and answers only at the end.</span></label>
+          </div>
+          <div class="build-field" id="pace-field" hidden><span class="label">Time per question</span>
+            <div class="seg" role="radiogroup" aria-label="Time per question">
+              <label><input type="radio" name="pace" value="60"><span>60 sec</span></label>
+              <label><input type="radio" name="pace" value="90" checked><span>90 sec</span></label>
+              <label><input type="radio" name="pace" value="120"><span>2 min</span></label>
+            </div></div>
+        </div>
       </div>
-    </fieldset>
 
-    <div class="build-go">
-      <p class="lead" id="build-summary" aria-live="polite"></p>
-      <button class="btn btn-pill btn-lg" type="submit" id="build-start">Start test {{ icon("arrow-right") }}</button>
-    </div>
-  </form>
-  <script type="application/json" id="pool">{{ pool | tojson }}</script>
+      <div class="build-go">
+        <p class="lead" id="build-summary" aria-live="polite"></p>
+        <button class="btn btn-pill btn-lg" type="submit" id="build-start">Start test {{ icon("arrow-right") }}</button>
+      </div>
+    </form>
+    <script type="application/json" id="pool">{{ pool | tojson }}</script>
   {% endif %}
-
-  {% if past %}
-  <h2 class="list-head">Past tests <span>{{ past | length }}</span></h2>
-  <section class="sources" aria-label="Past tests">
-    {% for t in past %}
-    <article class="glass source">
-      <span class="source-icon">{{ icon("timer" if t.mode == "timed" else "clipboard-list", 20) }}</span>
-      <div class="source-body">
-        <h3><a href="/tests/{{ t.id }}">{{ t.label }}</a></h3>
-        <p class="meta">{{ "Timed" if t.mode == "timed" else "Tutor" }} · {{ t.total }} {{ "question" if t.total == 1 else "questions" }} · {{ t.started_at.strftime("%b %-d") }}</p>
-      </div>
-      <div class="source-actions">
-        {% if t.finished_at %}<span class="score">{{ (100 * (t.correct or 0) / t.total) | round | int if t.total else 0 }}%</span>
-        {% else %}<a class="btn btn-ghost btn-sm" href="/tests/{{ t.id }}">Continue</a>{% endif %}
-        <form method="post" action="/tests/{{ t.id }}/delete" data-confirm="Remove this test from your history?">
-          <button class="icon-btn" type="submit" aria-label="Remove test">{{ icon("trash-2", 16) }}</button>
-        </form>
-      </div>
-    </article>
-    {% endfor %}
   </section>
-  {% endif %}
+
+  <section id="panel-history" role="tabpanel" aria-labelledby="tab-history" hidden>
+    {% if not past %}
+    <p class="empty">Tests you sit will collect here with their scores.</p>
+    {% else %}
+    {% if stats.taken %}
+    <dl class="glass test-stats">
+      <div><dt class="label">Tests finished</dt><dd class="big">{{ stats.taken }}</dd><dd class="meta">{{ stats.answered }} questions</dd></div>
+      <div><dt class="label">Average score</dt><dd class="big">{{ stats.average }}%</dd><dd class="meta">across all tests</dd></div>
+      <div><dt class="label">Best</dt><dd class="big">{{ stats.best }}%</dd><dd class="meta">your highest so far</dd></div>
+      <div class="trend-box"><dt class="label">Last {{ stats.trend | length }}</dt>
+        <dd class="trend" role="img" aria-label="Scores, oldest to newest: {{ stats.trend | join('%, ') }}%">{% for v in stats.trend %}<i style="height:{{ [v, 6] | max }}%" title="{{ v }}%"></i>{% endfor %}</dd>
+        <dd class="meta">oldest to newest</dd></div>
+    </dl>
+    {% endif %}
+    <div class="sources" aria-label="Past tests">
+      {% for t in past %}
+      {% set missed = t.total - (t.correct or 0) %}
+      <article class="glass source test-row">
+        <span class="source-icon">{{ icon("timer" if t.mode == "timed" else "clipboard-list", 20) }}</span>
+        <div class="source-body">
+          <h3><a href="/tests/{{ t.id }}">{{ t.label }}</a></h3>
+          <p class="meta">{{ t.started_at.strftime("%b %-d") }} · {{ "Timed" if t.mode == "timed" else "Tutor" }} · {{ t.total }} {{ "question" if t.total == 1 else "questions" }}{% if t.finished_at %} · {{ t.correct or 0 }} right{% endif %}</p>
+        </div>
+        <div class="source-actions">
+          {% if t.finished_at %}
+            {% if missed %}<form method="post" action="/tests/{{ t.id }}/redo"><button class="btn btn-ghost btn-sm" type="submit">Redo {{ missed }} missed</button></form>{% endif %}
+            <span class="score">{{ (100 * (t.correct or 0) / t.total) | round | int if t.total else 0 }}%</span>
+          {% else %}<a class="btn btn-ghost btn-sm" href="/tests/{{ t.id }}">Continue</a>{% endif %}
+          <form method="post" action="/tests/{{ t.id }}/delete" data-confirm="Remove this test from your history?">
+            <button class="icon-btn" type="submit" aria-label="Remove test">{{ icon("trash-2", 16) }}</button>
+          </form>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </section>
 </main>
 {% endblock %}
 {% block scripts %}<script src="/static/js/nav.js" defer></script><script src="/static/js/items.js" defer></script><script src="/static/js/tests.js" defer></script>{% endblock %}

@@ -30,6 +30,11 @@
   let answeredCount = 0;
   let pending = null; // an answered question whose review hasn't been sent yet
   let busy = false;
+  const sections = document.getElementById("sections");
+  const grouped = !courseId && !practice; // today's review across courses is walked one course at a time
+  const doneBy = {}; // course id -> items finished this session
+  const LONG = 30; // above this, offer a shorter sitting first
+  const SHORT = 20;
 
   const icon = (id) => document.getElementById(id).innerHTML;
 
@@ -65,6 +70,69 @@
     fill.style.width = pct + "%";
     bar.setAttribute("aria-valuenow", String(pct));
     countEl.textContent = total && phase !== "done" ? Math.min(finished + 1, total) + " of " + total : "";
+  }
+
+  // ---------------------------------------------------------------- sections
+
+  // Keep each course's items together, in the order the courses first come up.
+  function groupByCourse(items) {
+    const order = [];
+    const by = {};
+    items.forEach((item) => {
+      if (!by[item.courseId]) { by[item.courseId] = []; order.push(item.courseId); }
+      by[item.courseId].push(item);
+    });
+    return order.reduce((all, id) => all.concat(by[id]), []);
+  }
+
+  function drawSections() {
+    if (!sections || !grouped) return;
+    const left = (current ? [current] : []).concat(queue);
+    const names = {};
+    const remaining = {};
+    const order = [];
+    Object.keys(doneBy).forEach((id) => order.push(id));
+    left.forEach((item) => {
+      const id = String(item.courseId);
+      names[id] = item.course;
+      remaining[id] = (remaining[id] || 0) + 1;
+      if (!order.includes(id)) order.push(id);
+    });
+    Object.keys(doneBy).forEach((id) => (names[id] = names[id] || doneBy[id].name));
+    if (order.length < 2 || phase === "done") { sections.hidden = true; return; }
+    const here = current ? String(current.courseId) : null;
+    sections.hidden = false;
+    sections.innerHTML = order.map((id) => {
+      const done = doneBy[id] ? doneBy[id].n : 0;
+      const all = done + (remaining[id] || 0);
+      const finishedAll = !remaining[id];
+      return '<button type="button" class="sec' + (finishedAll ? " complete" : "") + '" data-section="' + esc(id) + '"' +
+        (id === here ? ' aria-current="true"' : "") + (finishedAll ? " disabled" : "") + ">" +
+        '<span class="sec-name">' + esc(names[id]) + '</span><span class="sec-n">' + done + "/" + all + "</span>" +
+        '<i style="width:' + (all ? Math.round((100 * done) / all) : 0) + '%"></i></button>';
+    }).join("");
+    const active = sections.querySelector("[aria-current]");
+    if (active) active.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+
+  // Jump to another course: its items come next, the rest wait their turn.
+  function jump(id) {
+    if (busy || !current || phase === "answered" || phase === "editing" || phase === "done" || phase === "loading") return;
+    if (String(current.courseId) === id) return;
+    const all = [current].concat(queue);
+    current.chosen = null;
+    queue = all.filter((i) => String(i.courseId) === id).concat(all.filter((i) => String(i.courseId) !== id));
+    current = queue.shift();
+    updateProgress();
+    drawSections();
+    if (current.kind === "card") showCard(current);
+    else showQuestion(current);
+  }
+  if (sections) {
+    sections.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-section]");
+      if (btn) jump(btn.dataset.section);
+    });
   }
 
   function kicker(item) {
@@ -252,7 +320,11 @@
     item.preview = result.preview || item.preview;
     item.isNew = false;
     item.chosen = null;
-    queue.push(item);
+    // Comes back at the end of its own course's run, not after every other course.
+    let at = -1;
+    if (grouped) queue.forEach((q, i) => { if (q.courseId === item.courseId) at = i; });
+    if (at >= 0) queue.splice(at + 1, 0, item);
+    else queue.push(item);
     total += 1;
   }
 
@@ -305,7 +377,13 @@
 
   function advance() {
     finished += 1;
+    if (current && grouped && !queue.includes(current)) {
+      const id = String(current.courseId);
+      doneBy[id] = doneBy[id] || { n: 0, name: current.course };
+      doneBy[id].n += 1;
+    }
     current = queue.shift() || null;
+    drawSections();
     if (!current) return showDone();
     updateProgress();
     window.scrollTo({ top: 0 });
@@ -318,16 +396,20 @@
     phase = "done";
     finished = total;
     updateProgress();
+    drawSections();
     const pct = answeredCount ? Math.round((100 * recalled) / answeredCount) : 0;
     stage.innerHTML =
       '<section class="done"><h1>' + (practice ? "Practice <em>done.</em>" : "Done <em>for now.</em>") + "</h1>" +
       "<p>" + (practice
         ? "Practice doesn't change your schedule, so everything is still due when it was."
-        : "Everything due has been seen. Come back later today or tomorrow and the next ones will be waiting.") + "</p>" +
+        : leftForLater
+          ? "That sitting is done. " + leftForLater + " more are still due today whenever you're ready."
+          : "Everything due has been seen. Come back later today or tomorrow and the next ones will be waiting.") + "</p>" +
       '<dl class="done-stats"><div><dt class="label">Answered</dt><dd>' + answeredCount + "</dd></div>" +
       '<div><dt class="label">' + (practice ? "Correct" : "Recalled") + "</dt><dd>" + pct + "%</dd></div></dl>" +
       '<div class="done-actions"><a class="btn btn-main" href="' + esc(back) + '">' + (lectureId ? "Back to lecture" : courseId ? "Back to course" : "Back home") + "</a>" +
-      (practice ? '<a class="link-btn" href="' + esc(location.href) + '">Another round</a>' : "") + "</div></section>";
+      (practice ? '<a class="link-btn" href="' + esc(location.href) + '">Another round</a>' : "") +
+      (leftForLater ? '<a class="link-btn" href="' + esc(location.href) + '">Keep going</a>' : "") + "</div></section>";
     setActions("");
   }
 
@@ -398,6 +480,29 @@
     }
   });
 
+  // A long day: let the student choose a sitting that has an end.
+  let leftForLater = 0;
+  function chooseSize(items, begin) {
+    phase = "loading";
+    const courses = new Set(items.map((i) => i.courseId)).size;
+    const minutes = (n) => Math.max(1, Math.round(n * 0.4));
+    stage.innerHTML =
+      '<section class="done size-pick"><h1>' + items.length + " due <em>today.</em></h1>" +
+      "<p>That's across " + courses + (courses === 1 ? " course" : " courses") + ". Do a shorter sitting now and come back for the rest, or go straight through.</p>" +
+      '<div class="size-options">' +
+      '<button class="size-opt" type="button" data-size="' + SHORT + '"><b>' + SHORT + " now</b><span>About " + minutes(SHORT) + " minutes. The most overdue come first.</span></button>" +
+      '<button class="size-opt" type="button" data-size="0"><b>All ' + items.length + "</b><span>About " + minutes(items.length) + " minutes, one course at a time.</span></button>" +
+      "</div></section>";
+    setActions("");
+    stage.querySelectorAll("[data-size]").forEach((b) =>
+      b.addEventListener("click", () => {
+        const n = Number(b.dataset.size);
+        begin(n ? items.slice(0, n) : items, n ? items.length - n : 0);
+      })
+    );
+    stage.querySelector("[data-size]").focus({ preventScroll: true });
+  }
+
   async function start() {
     const params = new URLSearchParams({ mode: practice ? "practice" : "due" });
     if (courseId) params.set("course", courseId);
@@ -406,11 +511,16 @@
       const res = await fetch("/api/queue?" + params.toString());
       if (res.status === 401) return (location.href = "/login");
       const data = await res.json();
-      queue = data.items;
-      total = queue.length;
-      if (!total) return showEmpty(data.next);
-      finished = -1;
-      advance();
+      if (!data.items.length) return showEmpty(data.next);
+      const begin = (items, later) => {
+        queue = grouped ? groupByCourse(items) : items;
+        total = queue.length;
+        leftForLater = later || 0;
+        finished = -1;
+        advance();
+      };
+      if (grouped && data.items.length > LONG) return chooseSize(data.items, begin);
+      begin(data.items);
     } catch (err) {
       stage.innerHTML = '<p class="study-loading">Couldn\'t load your session. Refresh to try again.</p>';
     }

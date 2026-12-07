@@ -400,3 +400,24 @@ def test_courses_sort_by_recent_and_by_choice(signed_in):
     assert side()[0] == str(anat)
     page = client.get("/").text
     assert "Recent</p>" not in page and 'id="search"' in page and 'class="top-nav"' in page
+
+
+def test_quick_tests_and_history(signed_in):
+    c = signed_in
+    page = html.unescape(c.get("/tests").text)
+    assert "Quick tests" in page and "Mixed block" in page and "Pick up where you stopped" not in page
+    url = c.post("/tests", data={"quick": "mixed"}, follow_redirects=False).headers["location"]
+    data = c.get("/api" + url).json()
+    assert data["mode"] == "tutor" and len(data["items"]) == 3
+    assert "Pick up where you stopped" in html.unescape(c.get("/tests").text)
+    first, *rest = data["items"]
+    c.post(f"/api{url}/answer", json={"item": first["id"], "choice": (first["payload"]["answer"] + 1) % 4})
+    for item in rest:
+        c.post(f"/api{url}/answer", json={"item": item["id"], "choice": item["payload"]["answer"]})
+    c.post(f"/api{url}/finish")
+    page = html.unescape(c.get("/tests").text)
+    assert "Tests finished" in page and "67%" in page and "Redo 1 missed" in page
+    assert "Pick up where you stopped" not in page
+    missed = c.post("/tests", data={"quick": "missed"}, follow_redirects=False).headers["location"]
+    items = c.get("/api" + missed).json()["items"]
+    assert [i["id"] for i in items] == [first["id"]]

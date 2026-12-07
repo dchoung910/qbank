@@ -232,6 +232,42 @@ SHELL = """<!DOCTYPE html>
 """
 
 
+QUESTIONS_EXTRA = {
+    "Cardiology: heart failure": [
+        ("A 68-year-old man has breathlessness lying flat and bibasal crackles. Which finding best fits left-sided heart failure?",
+         ["Raised JVP", "Pulmonary oedema on chest X-ray", "Ankle oedema", "Hepatomegaly"], 1,
+         "Left-sided failure raises pulmonary venous pressure, giving pulmonary oedema. The others are signs of right-sided failure.", "Left heart failure"),
+        ("Which drug relieves congestion in heart failure but has not been shown to improve survival?",
+         ["Bisoprolol", "Ramipril", "Furosemide", "Spironolactone"], 2,
+         "Loop diuretics treat symptoms of fluid overload. The other three improve survival in HFrEF.", "Treatment"),
+    ],
+    "Renal physiology": [
+        ("A drug blocks NKCC2. In which part of the nephron does it act?",
+         ["Proximal tubule", "Thick ascending limb", "Distal convoluted tubule", "Collecting duct"], 1,
+         "NKCC2 is the sodium-potassium-chloride transporter of the thick ascending limb, the target of loop diuretics.", "Diuretics"),
+        ("ADH increases water reabsorption mainly by which mechanism?",
+         ["Inserting aquaporin-2 in the collecting duct", "Raising GFR", "Blocking ENaC", "Stimulating renin release"], 0,
+         "ADH acts on V2 receptors to insert aquaporin-2 channels into the collecting duct's luminal membrane.", "Water balance"),
+    ],
+    "Pharmacology: antibiotics": [
+        ("A 30-year-old runner develops Achilles tendon pain a week into an antibiotic course. Which class is most likely responsible?",
+         ["Macrolides", "Fluoroquinolones", "Penicillins", "Tetracyclines"], 1,
+         "Fluoroquinolones are associated with tendinopathy and tendon rupture.", "Adverse effects"),
+        ("Clavulanic acid is combined with amoxicillin in order to do what?",
+         ["Widen tissue penetration", "Inhibit beta-lactamase", "Slow renal excretion", "Block the 50S subunit"], 1,
+         "Clavulanic acid inhibits beta-lactamase, protecting amoxicillin from breakdown.", "Beta-lactams"),
+    ],
+    "Neuroanatomy: brainstem": [
+        ("A patient has vertigo, hoarseness, and loss of pain on the left face and right body, with normal strength. Which artery is occluded?",
+         ["Anterior spinal", "Posterior inferior cerebellar", "Basilar", "Posterior cerebral"], 1,
+         "This is lateral medullary (Wallenberg) syndrome, usually from PICA occlusion. Strength is spared because the corticospinal tracts are medial.", "Wallenberg syndrome"),
+        ("Which cranial nerve nuclei lie in the midbrain?",
+         ["III and IV", "V and VI", "VII and VIII", "IX and X"], 0,
+         "The oculomotor and trochlear nuclei are in the midbrain.", "Cranial nerves"),
+    ],
+}
+
+
 def localise(html: str, path: str) -> str:
     """Make a rendered page work as a plain file next to its assets."""
     html = html.replace("<!doctype html>", "<!DOCTYPE html>", 1)
@@ -302,14 +338,14 @@ def main(out: Path) -> None:
                     ("Which drug classes improve survival in HFrEF?", "ACE inhibitors or ARNI, beta blockers, MRAs and SGLT2 inhibitors.", "Treatment"),
                     ("What ejection fraction defines HFrEF?", "40% or below.", "Definitions"),
                     ("Why do loop diuretics help in heart failure?", "They relieve congestion; they do not improve survival.", "Treatment"),
-                ], 5, 2, 1),
+                ], 6, 5, 1),
                 "Renal physiology": (4, [
                     ("Where is most filtered sodium reabsorbed?", "The proximal convoluted tubule, about two thirds.", "Tubular function"),
                     ("What does the macula densa sense?", "Sodium chloride delivery to the distal tubule.", "Tubuloglomerular feedback"),
                     ("Which segment do loop diuretics act on?", "The thick ascending limb, at NKCC2.", "Diuretics"),
                     ("What is normal GFR in a healthy adult?", "About 100 to 125 mL/min.", "Filtration"),
                     ("Where does ADH act?", "The collecting duct, inserting aquaporin-2 channels.", "Water balance"),
-                ], 2, 2, 3),
+                ], 5, 5, 3),
                 "Pharmacology: antibiotics": (5, [
                     ("How do beta-lactams work?", "They block cell wall synthesis by binding penicillin-binding proteins.", "Beta-lactams"),
                     ("Which antibiotic class risks tendon rupture?", "Fluoroquinolones.", "Adverse effects"),
@@ -318,13 +354,13 @@ def main(out: Path) -> None:
                     ("What do macrolides bind?", "The 50S ribosomal subunit.", "Protein synthesis"),
                     ("First-line for uncomplicated cystitis?", "Nitrofurantoin, depending on local guidance.", "Clinical use"),
                     ("Why add clavulanic acid to amoxicillin?", "It inhibits beta-lactamase.", "Beta-lactams"),
-                ], 7, 0, 6),
+                ], 7, 6, 6),
                 "Neuroanatomy: brainstem": (6, [
                     ("Which cranial nerves leave the midbrain?", "III and IV.", "Cranial nerves"),
                     ("What does a lateral medullary lesion spare?", "Motor strength: the corticospinal tracts are medial.", "Wallenberg syndrome"),
                     ("Where is the facial nerve nucleus?", "The pons.", "Cranial nerves"),
                     ("Which artery supplies the lateral medulla?", "The posterior inferior cerebellar artery.", "Blood supply"),
-                ], 0, 0, 9),
+                ], 4, 4, 9),
             }
             for name, (week, deck, learned_n, due_n, days_ago) in extra.items():
                 course = _Course(user_id=1, name=name, touched_at=now - _td(days=days_ago, hours=1))
@@ -336,7 +372,21 @@ def main(out: Path) -> None:
                         _srs.apply_review(card, _srs.GOOD, now - _td(days=7))
                         _srs.apply_review(card, _srs.GOOD, now - _td(days=6))
                         card.due = now + (_td(hours=-2) if n < due_n else _td(days=4 + n))
+                lecture.created_at = now - _td(days=days_ago + 3)
+                for stem, choices, answer, why, topic in QUESTIONS_EXTRA.get(name, []):
+                    q = _Item(source=lecture, kind="question", topic=topic, payload={
+                        "stem": stem, "choices": [{"text": c, "why": ""} for c in choices], "answer": answer,
+                        "explanation": why, "difficulty": "Medium"})
+                    course.items.append(q)
+                    _srs.apply_review(q, _srs.GOOD, now - _td(days=7))
+                    _srs.apply_review(q, _srs.GOOD, now - _td(days=6))
+                    q.due = now - _td(hours=3)
                 db.add(course)
+            db.flush()
+            for q in db.query(_Item).filter(_Item.kind == "question", _Item.course_id > 1):
+                right = q.id % 3 != 0
+                db.add(_Review(user_id=1, item_id=q.id, rating=3 if right else 1, practice=True, correct=right,
+                               reviewed_at=now - _td(days=2)))
             sample_course = db.get(_Course, 1)
             sample_course.touched_at = now
             from app.models import Event as _Event
@@ -361,6 +411,27 @@ def main(out: Path) -> None:
         client.post("/api/tests/2/answer", json={"item": sat[2]["id"], "choice": sat[2]["payload"]["answer"]})
         client.post("/api/tests/2/finish")
         views["result"] = localise(client.get("/tests/2").text, "/tests/2")
+        # A term's worth of test history, so the History tab and its trend have something to show.
+        from datetime import datetime, timedelta, timezone
+
+        from sqlalchemy.orm import Session as _S2
+
+        from app.models import Item as _I2, Test as _T2
+
+        with _S2(_engine(db_url)) as db:
+            qs = [i for i in db.query(_I2).filter(_I2.kind == "question").order_by(_I2.id)]
+            past_tests = [("Mixed block", "tutor", 11, 5, 24), ("Cardiology: heart failure", "timed", 6, 3, 20),
+                          ("Missed questions", "tutor", 5, 3, 16), ("Renal physiology · Week 4", "timed", 8, 6, 11),
+                          ("Mixed block", "timed", 11, 8, 7), ("Pharmacology: antibiotics", "tutor", 6, 5, 3)]
+            for label, mode, n, right, ago in past_tests:
+                picked = qs[:n]
+                answers = {str(q.id): (q.payload["answer"] if k < right else (q.payload["answer"] + 1) % len(q.payload["choices"]))
+                           for k, q in enumerate(picked)}
+                when = datetime.now(timezone.utc) - timedelta(days=ago)
+                db.add(_T2(user_id=1, label=label, mode=mode, seconds=n * 90 if mode == "timed" else None,
+                           item_ids=[q.id for q in picked], answers=answers, total=n, correct=right,
+                           started_at=when, finished_at=when + timedelta(minutes=n)))
+            db.commit()
         views["tests"] = localise(client.get("/tests").text, "/tests")
         # Stock the library with courses shared by a few other students.
         from datetime import datetime, timedelta, timezone

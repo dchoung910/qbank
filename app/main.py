@@ -61,6 +61,7 @@ class ReviewIn(BaseModel):
 
 
 MILESTONES = [5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000]
+QUICK_SIZE = 20
 COURSE_SORTS = {"recent": "Recent", "name": "Name", "due": "Most due", "new": "Newest"}
 EVENT_KINDS = {"exam": "Exam", "deadline": "Deadline", "other": "Date"}
 
@@ -240,6 +241,7 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
             "kind": item.kind,
             "topic": item.topic,
             "course": item.course.name,
+            "courseId": item.course_id,
             "isNew": item.state == "new",
             "payload": item.payload,
             "preview": srs.preview(item, now),
@@ -305,8 +307,9 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
 
     def question_pool(db: Session, user: User) -> list[dict]:
         """Every question the student has, with its week and how they last did on it."""
+        week_ago = datetime.now(timezone.utc) - timedelta(days=7)
         rows = db.execute(
-            select(Item.id, Item.course_id, Item.source_id, Source.week)
+            select(Item.id, Item.course_id, Item.source_id, Source.week, Item.topic, Source.created_at)
             .join(Course, Item.course_id == Course.id)
             .outerjoin(Source, Item.source_id == Source.id)
             .where(Course.user_id == user.id, Item.kind == "question", Item.suspended.is_(False))
@@ -322,9 +325,33 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
             {
                 "id": item_id, "course": course_id, "source": source_id, "week": week or 0,
                 "status": "unseen" if item_id not in last else "ok" if last[item_id] else "missed",
+                "topic": topic or "", "recent": bool(added and added >= week_ago),
             }
-            for item_id, course_id, source_id, week in rows
+            for item_id, course_id, source_id, week, topic, added in rows
         ]
+
+    def quick_tests(pool: list[dict], names: dict[int, str]) -> list[dict]:
+        """One-click tests: the counts shown are what each would draw from."""
+        missed = [q for q in pool if q["status"] == "missed"]
+        quick = [
+            {"key": "missed", "title": "Missed questions", "note": "Everything you got wrong last time.", "n": len(missed)},
+            {"key": "recent", "title": "This week's lectures", "note": "Questions from material added in the last 7 days.",
+             "n": sum(1 for q in pool if q["recent"])},
+            {"key": "mixed", "title": "Mixed block", "note": "A random set across all your courses.", "n": len(pool)},
+        ]
+        by_topic: dict[tuple[int, str], int] = {}
+        for q in missed:
+            if q["topic"]:
+                by_topic[(q["course"], q["topic"])] = by_topic.get((q["course"], q["topic"]), 0) + 1
+        if by_topic:
+            (course_id, topic), _ = max(by_topic.items(), key=lambda kv: (kv[1], kv[0][1]))
+            quick.append(
+                {"key": f"topic:{course_id}:{topic}", "title": "Weakest topic", "note": f"{topic} · {names.get(course_id, '')}",
+                 "n": sum(1 for q in pool if q["course"] == course_id and q["topic"] == topic)}
+            )
+        for q in quick:
+            q["take"] = min(q["n"], QUICK_SIZE)
+        return quick
 
     def finish_test(db: Session, test: Test, now: datetime) -> None:
         if test.finished_at is not None:
@@ -359,9 +386,20 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
                 {"id": c["id"], "name": c["name"], "n": len(mine),
                  "weeks": [{"week": w, "n": sum(1 for q in mine if q["week"] == w)} for w in weeks]}
             )
-        past = list(db.scalars(select(Test).where(Test.user_id == user.id).order_by(Test.id.desc()).limit(30)))
+        past = list(db.scalars(select(Test).where(Test.user_id == user.id).order_by(Test.started_at.desc(), Test.id.desc()).limit(60)))
+        done = [t for t in past if t.finished_at is not None and t.total]
+        scores = [round(100 * (t.correct or 0) / t.total) for t in done]
+        stats = {
+            "taken": len(done),
+            "average": round(sum(scores) / len(scores)) if scores else None,
+            "best": max(scores) if scores else None,
+            "answered": sum(t.total for t in done),
+            "trend": list(reversed(scores[:10])),  # oldest first
+        }
         context = {"user": user, "nav": nav, "pool": pool, "groups": groups, "past": past, "error": None,
-                   "lecture": None, "pre_course": None, "pre_week": None}
+                   "lecture": None, "pre_course": None, "pre_week": None, "stats": stats,
+                   "resume": next((t for t in past if t.finished_at is None), None),
+                   "quick": quick_tests(pool, {c["id"]: c["name"] for c in nav["courses"]})}
         context.update(extra)
         return context
 
@@ -1085,12 +1123,25 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
         count: int = Form(20),
         mode: str = Form("tutor"),
         pace: int = Form(90),
+        quick: str = Form(""),
         user: User = Depends(current_user),
         db: Session = Depends(get_db),
     ):
         pool = question_pool(db, user)
         source = own_source(db, user, int(lecture)) if lecture.isdigit() else None
-        if source is not None:
+        if quick:
+            which, count, mode = "all", QUICK_SIZE, "tutor"
+            kind, _, rest = quick.partition(":")
+            course_part, _, topic = rest.partition(":")
+            if kind == "missed":
+                chosen, label = [q for q in pool if q["status"] == "missed"], "Missed questions"
+            elif kind == "recent":
+                chosen, label = [q for q in pool if q["recent"]], "This week's lectures"
+            elif kind == "topic" and course_part.isdigit():
+                chosen, label = [q for q in pool if q["course"] == int(course_part) and q["topic"] == topic], topic
+            else:
+                chosen, label = list(pool), "Mixed block"
+        elif source is not None:
             chosen = [q for q in pool if q["source"] == source.id]
             label = source.title
         else:
@@ -1110,7 +1161,7 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
         if which in ("unseen", "missed"):
             chosen = [q for q in chosen if q["status"] == which]
         if not chosen:
-            error = "Pick at least one course or week." if not (scope or source) else "No questions match that yet."
+            error = "Pick at least one course or week." if not (scope or source or quick) else "No questions match that yet."
             return page(request, "tests.html", **tests_page_context(db, user, request, lecture=source, error=error))
         random.shuffle(chosen)
         if count > 0:
