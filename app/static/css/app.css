@@ -69,10 +69,9 @@ strong,b{font-weight:600}
 body.world{color:var(--paper);min-height:100vh;color-scheme:dark;background-color:var(--world);
   background-image:
     radial-gradient(1100px 620px at 74% -8%,rgba(236,118,80,.13),transparent 62%),
-    linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px),
+    radial-gradient(circle,rgba(246,236,201,.13) 1px,transparent 1.4px),
     radial-gradient(ellipse at 50% 35%,#171715 0%,#0d0d0c 62%,#060606 100%);
-  background-size:auto,56px 56px,56px 56px,auto;background-attachment:fixed}
+  background-size:auto,16px 16px,auto;background-attachment:fixed}
 /* Arriving after sign-in: the lights come on, once. */
 @keyframes lights{0%{opacity:1}10%{opacity:.78}16%{opacity:.96}28%{opacity:.6}34%{opacity:.8}100%{opacity:0}}
 body.entering::after{content:"";position:fixed;inset:0;z-index:100;background:#000;pointer-events:none;animation:lights 2.2s var(--ease) forwards}
