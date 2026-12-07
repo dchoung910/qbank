@@ -1,4 +1,4 @@
-// Home: the study calendar, and arranging the widgets (expand, hide, add back, reorder).
+// Home: the study calendar, and opening a widget full page, and arranging the widgets (widen, hide, add back, reorder).
 (function () {
   "use strict";
 
@@ -16,9 +16,24 @@
     let year = ty, month = tm - 1, picked = data.today;
 
     const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
-    function describe(key) {
+    const KINDS = { exam: "Exam", deadline: "Deadline", other: "Date" };
+    const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const eventsOn = (key) => data.events.filter((e) => e.day === key);
+    const dayNumber = (key) => { const [y, m, d] = key.split("-").map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
+    function countdown(key) {
+      const left = dayNumber(key) - dayNumber(data.today);
+      return left === 0 ? "today" : left === 1 ? "tomorrow" : left > 0 ? "in " + left + " days" : left === -1 ? "yesterday" : -left + " days ago";
+    }
+    const dayName = (key) => {
       const [y, m, d] = key.split("-").map(Number);
-      const name = key === data.today ? "Today" : DAYS[new Date(y, m - 1, d).getDay()] + " " + d + " " + MONTHS[m - 1].slice(0, 3);
+      return key === data.today ? "Today" : DAYS[new Date(y, m - 1, d).getDay()] + " " + d + " " + MONTHS[m - 1].slice(0, 3);
+    };
+    const eventsEl = document.getElementById("cal-events");
+    const addForm = document.getElementById("cal-add");
+    const addDay = document.getElementById("cal-add-day");
+    const nextEvent = document.getElementById("next-event");
+    function describe(key) {
+      const name = dayName(key);
       const studied = data.studied[key] || 0, due = data.due[key] || 0;
       const parts = [];
       if (studied) parts.push(plural(studied, "answer") + " given");
@@ -36,22 +51,78 @@
       for (let d = 1; d <= days; d++) {
         const key = iso(year, month, d);
         let cls = "cal-day";
-        if (data.studied[key]) cls += " studied";
+        const marked = eventsOn(key);
+        if (marked.length) cls += " event";
+        else if (data.studied[key]) cls += " studied";
         else if (data.due[key] && key >= data.today) cls += " due";
         if (key === data.today) cls += " today";
         html +=
-          '<button type="button" class="' + cls + '" data-day="' + key + '" aria-pressed="' + (key === picked) + '">' +
+          '<button type="button" class="' + cls + '" data-day="' + key + '" aria-pressed="' + (key === picked) + '"' +
+          (marked.length ? ' title="' + esc(marked.map((e) => e.title).join(", ")) + '"' : "") + ">" +
           d + (data.due[key] && key >= data.today ? '<i aria-hidden="true"></i>' : "") + "</button>";
       }
       grid.innerHTML = html;
-      detail.innerHTML = describe(picked);
+      showDay();
     }
+    function showDay() {
+      detail.innerHTML = describe(picked);
+      eventsEl.innerHTML = eventsOn(picked).map((e) =>
+        '<li><span class="pill pill-sun">' + KINDS[e.kind] + "</span><b>" + esc(e.title) + "</b><span>" + countdown(e.day) + "</span>" +
+        '<button type="button" class="icon-btn" data-remove="' + e.id + '" aria-label="Remove ' + esc(e.title) + '">&times;</button></li>').join("");
+      addDay.textContent = "Adds to " + dayName(picked) + ". Pick another day in the calendar to change it.";
+    }
+    function showAhead() {
+      const rows = [];
+      data.events.filter((e) => e.day >= data.today).forEach((e) =>
+        rows.push({ day: e.day, first: 0, html: '<li class="is-event"><b>' + esc(e.title) + "</b><span>" + KINDS[e.kind] + " · " + countdown(e.day) + "</span></li>" }));
+      Object.keys(data.due).filter((k) => k >= data.today).forEach((k) =>
+        rows.push({ day: k, first: 1, html: "<li><b>" + dayName(k) + "</b><span>" + plural(data.due[k], "review") + "</span></li>" }));
+      rows.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : a.first - b.first));
+      ahead.innerHTML = rows.length
+        ? rows.slice(0, 6).map((r) => r.html).join("")
+        : "<li>Nothing scheduled yet. Reviews and the dates you add appear here.</li>";
+      const next = data.events.filter((e) => e.day >= data.today)[0];
+      if (nextEvent) {
+        nextEvent.hidden = !next;
+        if (next) nextEvent.innerHTML = "<b>" + esc(next.title) + "</b> " + countdown(next.day);
+      }
+    }
+    eventsEl.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-remove]");
+      if (!btn) return;
+      const id = Number(btn.dataset.remove);
+      fetch("/api/events/" + id + "/delete", { method: "POST" }).then((r) => {
+        if (!r.ok) return;
+        data.events = data.events.filter((ev) => ev.id !== id);
+        draw();
+        showAhead();
+      });
+    });
+    addForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const title = addForm.elements.title.value.trim();
+      if (!title) return;
+      fetch("/api/events", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: title, kind: addForm.elements.kind.value, day: picked }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((saved) => {
+          if (!saved) return;
+          data.events.push(saved);
+          data.events.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : a.id - b.id));
+          addForm.elements.title.value = "";
+          draw();
+          showAhead();
+        });
+    });
     grid.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-day]");
       if (!btn) return;
       picked = btn.dataset.day;
       grid.querySelectorAll("[data-day]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
-      detail.innerHTML = describe(picked);
+      showDay();
     });
     function step(by) {
       month += by;
@@ -62,10 +133,7 @@
     document.getElementById("cal-prev").addEventListener("click", () => step(-1));
     document.getElementById("cal-next").addEventListener("click", () => step(1));
 
-    const upcoming = Object.keys(data.due).filter((k) => k >= data.today).sort().slice(0, 5);
-    ahead.innerHTML = upcoming.length
-      ? upcoming.map((k) => "<li>" + describe(k).replace(/ · .*$/, "").replace(/<\/b> .*$/, "</b>") + "<span>" + plural(data.due[k], "review") + "</span></li>").join("")
-      : "<li>Nothing scheduled yet. Reviews appear here once you've studied.</li>";
+    showAhead();
     draw();
   }
 
@@ -117,6 +185,7 @@
     const widget = btn.closest(".widget");
     const shown = all().filter((w) => !w.hidden);
     const at = shown.indexOf(widget);
+    if (btn.dataset.act === "open") return setOpen(widget.classList.contains("open") ? null : widget);
     if (btn.dataset.act === "size") {
       const wide = widget.classList.toggle("wide");
       btn.setAttribute("aria-pressed", String(wide));
@@ -133,11 +202,37 @@
     save();
   });
 
+  // Opening a widget lets it take over the whole page, beside the menu. Escape or the same button puts it back.
+  let opened = null;
+  function setOpen(widget) {
+    if (opened) {
+      opened.classList.remove("open");
+      opened.querySelector('[data-act="open"]').setAttribute("aria-expanded", "false");
+      opened.querySelector('[data-act="open"]').focus();
+    }
+    opened = widget;
+    document.body.classList.toggle("widget-open", Boolean(widget));
+    if (!widget) return;
+    const page = board.closest("main") || board.parentElement;
+    widget.style.setProperty("--open-left", Math.max(0, page.getBoundingClientRect().left) + "px");
+    board.classList.remove("rise", "rise-2"); // an animated parent would trap position:fixed
+    widget.classList.add("open");
+    widget.scrollTop = 0;
+    widget.querySelector('[data-act="open"]').setAttribute("aria-expanded", "true");
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && opened) setOpen(null);
+  });
+  window.addEventListener("resize", () => {
+    if (opened) opened.style.setProperty("--open-left", Math.max(0, (board.closest("main") || board.parentElement).getBoundingClientRect().left) + "px");
+  });
+
   function setEditing(on) {
     document.body.classList.toggle("editing", on);
     bar.hidden = !on;
     toggle.setAttribute("aria-pressed", String(on));
     toggle.querySelector("span").textContent = on ? "Done" : "Customise";
+    if (on) setOpen(null);
     all().forEach((w) => (w.draggable = on));
     if (on) drawTray();
   }

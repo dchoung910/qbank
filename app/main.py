@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import random
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi import BackgroundTasks, Depends, FastAPI, Form, HTTPException, Request, UploadFile
@@ -20,7 +20,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from . import auth, config, generate, ingest, sample, srs
 from .icons import ICONS
-from .models import Base, Course, Item, Review, Source, Test, User, make_engine, make_session_factory, upgrade
+from .models import Base, Course, Event, Item, Review, Source, Test, User, make_engine, make_session_factory, upgrade
 
 log = logging.getLogger("qbank")
 HERE = Path(__file__).resolve().parent
@@ -58,6 +58,15 @@ class ReviewIn(BaseModel):
     choice: int | None = None  # questions: index of the chosen option
     unsure: bool = False  # questions: right, but it was a guess
     practice: bool = False  # log only; leave the schedule alone
+
+
+EVENT_KINDS = {"exam": "Exam", "deadline": "Deadline", "other": "Date"}
+
+
+class EventIn(BaseModel):
+    title: str
+    day: str
+    kind: str = "exam"
 
 
 class TestAnswer(BaseModel):
@@ -539,7 +548,36 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
         ):
             day = max(local(when), today)  # anything overdue is due today
             due[day] = due.get(day, 0) + 1
-        return {"today": today, "studied": studied, "due": due}
+        events = [
+            {"id": e.id, "title": e.title, "kind": e.kind, "day": e.day}
+            for e in db.scalars(select(Event).where(Event.user_id == user.id).order_by(Event.day, Event.id))
+        ]
+        return {"today": today, "studied": studied, "due": due, "events": events}
+
+    @app.post("/api/events")
+    def add_event(body: EventIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+        title = body.title.strip()[:120]
+        try:
+            day = date.fromisoformat(body.day).isoformat()
+        except ValueError:
+            raise HTTPException(422, "That date doesn't look right.")
+        if not title:
+            raise HTTPException(422, "Give it a name.")
+        if db.scalar(select(func.count(Event.id)).where(Event.user_id == user.id)) >= 200:
+            raise HTTPException(422, "That's a lot of dates. Remove some first.")
+        event = Event(user_id=user.id, title=title, day=day, kind=body.kind if body.kind in EVENT_KINDS else "other")
+        db.add(event)
+        db.commit()
+        return {"id": event.id, "title": event.title, "kind": event.kind, "day": event.day}
+
+    @app.post("/api/events/{event_id}/delete")
+    def delete_event(event_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+        event = db.get(Event, event_id)
+        if not event or event.user_id != user.id:
+            raise HTTPException(404)
+        db.delete(event)
+        db.commit()
+        return {"ok": True}
 
     def weak_topics(db: Session, user: User, now: datetime) -> list[dict]:
         """Topics missed most in the last 30 days."""

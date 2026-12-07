@@ -358,3 +358,31 @@ def test_home_widgets_can_be_arranged(signed_in):
 
 def test_home_layout_needs_sign_in(client):
     assert client.put("/api/home", json={"order": []}).status_code == 401
+
+
+def test_exam_dates_on_the_calendar(signed_in):
+    client = signed_in
+    assert client.post("/api/events", json={"title": "  ", "day": "2030-05-01"}).status_code == 422
+    assert client.post("/api/events", json={"title": "Final", "day": "soon"}).status_code == 422
+    made = client.post("/api/events", json={"title": " Anatomy final ", "day": "2030-05-01", "kind": "exam"}).json()
+    assert made["title"] == "Anatomy final" and made["day"] == "2030-05-01" and made["kind"] == "exam"
+    odd = client.post("/api/events", json={"title": "Elective form", "day": "2030-04-01", "kind": "nonsense"}).json()
+    assert odd["kind"] == "other"
+
+    page = html.unescape(client.get("/").text)
+    data = re.search(r'id="cal-data">(.*?)</script>', page, re.S).group(1)
+    assert data.index("Elective form") < data.index("Anatomy final")  # soonest first
+
+    assert client.post(f"/api/events/{made['id']}/delete").json() == {"ok": True}
+    assert "Anatomy final" not in client.get("/").text
+    assert client.post(f"/api/events/{made['id']}/delete").status_code == 404
+
+
+def test_exam_dates_are_private(client):
+    client.post("/signup", data={"name": "Ada", "email": "ada@example.com", "password": "correct horse"})
+    mine = client.post("/api/events", json={"title": "Ada's viva", "day": "2030-05-01"}).json()
+    client.post("/logout")
+    assert client.post("/api/events", json={"title": "x", "day": "2030-05-01"}).status_code == 401
+    client.post("/signup", data={"name": "Bo", "email": "bo@example.com", "password": "correct horse"})
+    assert "Ada's viva" not in html.unescape(client.get("/").text)
+    assert client.post(f"/api/events/{mine['id']}/delete").status_code == 404

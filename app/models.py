@@ -163,6 +163,19 @@ class Test(Base):
     finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
 
 
+class Event(Base):
+    """A date the student is working towards: an exam, a deadline, anything worth counting down to."""
+
+    __tablename__ = "events"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    title: Mapped[str] = mapped_column(String(120))
+    kind: Mapped[str] = mapped_column(String(10), default="exam")  # exam | deadline | other
+    day: Mapped[str] = mapped_column(String(10), index=True)  # the student's local date, YYYY-MM-DD
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
 # Columns added after the first release. create_all() makes new tables but won't alter old ones.
 _ADDED_COLUMNS = {
     "sources": {"week": "INTEGER", "opened_at": "DATETIME"},

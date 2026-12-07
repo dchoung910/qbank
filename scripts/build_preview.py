@@ -123,6 +123,13 @@ SHIM = r"""
   window.fetch = function (url, options) {
     url = String(url);
     var m;
+    if (/^\/api\/events\/\d+\/delete/.test(url)) return json({ ok: true });
+    if (url === "/api/events") {
+      var made = JSON.parse((options && options.body) || "{}");
+      made.id = Date.now();
+      return json(made);
+    }
+    if (url === "/api/home") return json({ ok: true });
     if (url.indexOf("/api/queue") === 0) return json(JSON.parse(JSON.stringify(DATA.due)));
     if (/^\/api\/tests\/\d+\/finish/.test(url)) return json({ url: "/tests/1" });
     if (/^\/api\/tests\/\d+\/answer/.test(url)) return json({ ok: true });
@@ -285,6 +292,9 @@ def main(out: Path) -> None:
                 _srs.apply_review(item, _srs.GOOD, now - _td(days=6))
                 _srs.apply_review(item, _srs.GOOD, now - _td(days=5))
                 item.due = now + _td(days=[0, 1, 1, 3, 4, 8][n], hours=3)
+            from app.models import Event as _Event
+            for title, kind, ahead in (("Anatomy practical", "exam", 12), ("Case write-up", "deadline", 5), ("MSK block final", "exam", 38)):
+                db.add(_Event(user_id=1, title=title, kind=kind, day=(now + _td(days=ahead)).date().isoformat()))
             db.commit()
         for tab in ("material", "outline", "cards", "questions"):
             views[f"course-{tab}"] = localise(client.get(f"/courses/1?tab={tab}").text, "/courses/1")
