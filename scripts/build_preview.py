@@ -56,7 +56,7 @@ SHIM = r"""
     if (path === "/signup") return "signup.html";
     if (path === "/new") return "new.html";
     if (path.indexOf("/courses/") === 0) return "course-" + (tab || "material") + ".html";
-    if (path === "/study") return "study.html";
+    if (path === "/study") return url.searchParams.get("course") || url.searchParams.get("lecture") ? "study-course.html" : "study.html";
     if (path === "/tests") return "tests.html";
     if (path === "/library") return "library.html";
     if (path.indexOf("/library/") === 0) return "library-course.html";
@@ -131,7 +131,15 @@ SHIM = r"""
       return json(made);
     }
     if (url === "/api/home") return json({ ok: true });
-    if (url.indexOf("/api/queue") === 0) return json(JSON.parse(JSON.stringify(DATA.due)));
+    if (url.indexOf("/api/queue") === 0) {
+      var queue = JSON.parse(JSON.stringify(DATA.due));
+      var only = url.match(/[?&]course=(\d+)/);
+      if (only || /[?&]lecture=/.test(url)) {
+        var cid = only ? Number(only[1]) : 1;
+        queue.items = queue.items.filter(function (i) { return i.courseId === cid; });
+      }
+      return json(queue);
+    }
     if (/^\/api\/tests\/\d+\/finish/.test(url)) return json({ url: "/tests/1" });
     if (/^\/api\/tests\/\d+\/answer/.test(url)) return json({ ok: true });
     if (/^\/api\/tests\/\d+$/.test(url)) {
@@ -399,6 +407,7 @@ def main(out: Path) -> None:
             views[f"course-{tab}"] = localise(client.get(f"/courses/1?tab={tab}").text, "/courses/1")
         views["new"] = localise(client.get("/new").text, "/new")
         views["study"] = localise(client.get("/study").text, "/study")
+        views["study-course"] = localise(client.get("/study?course=1").text, "/study?course=1")
         views["lecture"] = localise(client.get("/lectures/1").text, "/lectures/1")
         data = {"due": client.get("/api/queue").json()}
         # One open tutor test to click through, and one finished timed test for the result page.
