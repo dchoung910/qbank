@@ -211,3 +211,87 @@ def test_edit_card_and_question(signed_in):
 
     page = client.get(f"/courses/{cid}?tab=cards").text
     assert "New front" in page and "data-edit=" in page
+
+
+LONG = "The superior gluteal nerve supplies gluteus medius and minimus. " * 6
+
+
+def test_weeks_come_from_the_name_then_the_course(signed_in):
+    c = signed_in
+    c.post("/courses", data={"name": "MSK"})
+    c.post("/courses/2/sources", files=[("files", ("Week_4-hip.txt", LONG.encode(), "text/plain"))])
+    c.post("/courses/2/sources", files=[("files", ("knee.txt", LONG.encode(), "text/plain"))])
+    c.post("/new", data={"course_id": "2", "weeks": ["7"]},
+           files=[("files", ("wk2 ankle.txt", LONG.encode(), "text/plain"))])
+    page = html.unescape(c.get("/courses/2").text)
+    assert "Week 4" in page and "Week 7" in page and "Week 2" not in page.replace("Week 2-", "")
+    status = c.get("/api/courses/2/status").json()["sources"]
+    assert len(status) == 3
+    # the unnamed file follows the course's latest week, and a week can be changed afterwards
+    c.post(f"/sources/{status[1]['id']}/week", data={"week": "9"})
+    assert "Week 9" in c.get("/courses/2").text
+
+
+def test_lecture_page_counts_as_recent_and_scopes_study(signed_in):
+    c = signed_in
+    c.post("/courses", data={"name": "MSK"})
+    c.post("/courses/2/sources", data={"title": "Hip joint", "text": LONG})
+    c.post("/courses/2/sources", data={"title": "Knee joint", "text": LONG})
+    sid = c.get("/api/courses/2/status").json()["sources"][0]["id"]
+    r = c.get(f"/lectures/{sid}")
+    assert r.status_code == 200 and "Hip joint" in r.text
+    side = c.get("/").text
+    assert side.index("Hip joint") < side.index("Knee joint")  # opened last, so listed first
+    queue = c.get(f"/api/queue?lecture={sid}").json()["items"]
+    assert len(queue) == 5
+    assert c.get(f"/study?lecture={sid}").status_code == 200
+
+
+def test_tutor_test_logs_answers_without_rescheduling(signed_in):
+    c = signed_in
+    r = c.post("/tests", data={"scope": ["1:1"], "count": "0", "mode": "tutor"}, follow_redirects=False)
+    assert r.status_code == 303
+    url = r.headers["location"]
+    data = c.get("/api" + url).json()
+    assert data["mode"] == "tutor" and len(data["items"]) == 3 and data["secondsLeft"] is None
+    first, second = data["items"][0], data["items"][1]
+    c.post(f"/api{url}/answer", json={"item": first["id"], "choice": first["payload"]["answer"]})
+    c.post(f"/api{url}/answer", json={"item": first["id"], "choice": 0 if first["payload"]["answer"] else 1})
+    c.post(f"/api{url}/answer", json={"item": second["id"], "choice": 0 if second["payload"]["answer"] else 1})
+    assert c.post(f"/api{url}/finish").json()["url"] == url
+    page = html.unescape(c.get(url).text)
+    assert "1 of 3 correct" in page and "Redo the 2 you missed" in page
+    # still new: tests don't touch the schedule
+    assert sum(1 for i in c.get("/api/queue").json()["items"] if i["kind"] == "question" and i["isNew"]) >= 1
+    again = c.post(url + "/redo", follow_redirects=False).headers["location"]
+    assert len(c.get("/api" + again).json()["items"]) == 2
+    # "missed last time" now finds the one answered wrong
+    r = c.post("/tests", data={"scope": ["1:1"], "which": "missed", "count": "0"}, follow_redirects=False)
+    assert len(c.get("/api" + r.headers["location"]).json()["items"]) == 1
+
+
+def test_timed_test_and_empty_scope(signed_in):
+    c = signed_in
+    r = c.post("/tests", data={"scope": [], "mode": "timed"})
+    assert "Pick at least one course or week" in r.text
+    r = c.post("/tests", data={"scope": ["1:1"], "count": "10", "mode": "timed"}, follow_redirects=False)
+    url = r.headers["location"]
+    data = c.get("/api" + url).json()
+    assert data["mode"] == "timed" and 0 < data["secondsLeft"] <= 270
+    item = data["items"][0]
+    c.post(f"/api{url}/answer", json={"item": item["id"], "choice": 0})
+    c.post(f"/api{url}/answer", json={"item": item["id"], "choice": item["payload"]["answer"]})  # may change
+    assert "Getting your test ready" in c.get(url).text
+    c.post(f"/api{url}/finish")
+    assert "1 of 3 correct" in html.unescape(c.get(url).text)
+    assert c.post(f"/api{url}/answer", json={"item": item["id"], "choice": 0}).status_code == 409
+    assert "33%" in c.get("/tests").text
+
+
+def test_tests_are_private(client):
+    client.post("/signup", data={"name": "A", "email": "a@example.com", "password": "correct horse"})
+    url = client.post("/tests", data={"scope": ["1:1"]}, follow_redirects=False).headers["location"]
+    client.post("/logout")
+    client.post("/signup", data={"name": "B", "email": "b@example.com", "password": "correct horse"})
+    assert client.get(url).status_code == 404
+    assert client.get("/api" + url).status_code == 404

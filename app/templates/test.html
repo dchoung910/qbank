@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Test · QBank{% endblock %}
+{% block body_class %}world with-side{% endblock %}
+{% block body %}
+{% include "_sidebar.html" %}
+
+<main class="study" id="test" data-test="{{ test.id }}" data-mode="{{ test.mode }}">
+  <header class="study-head">
+    <div>
+      <p class="label"><a href="/">Home</a> / <a href="/tests">Tests</a> / {{ "Timed" if test.mode == "timed" else "Tutor" }}</p>
+      <h1>{{ test.label }}</h1>
+    </div>
+    <div class="study-meta">
+      {% if test.mode == "timed" %}<p class="clock" id="clock" aria-label="Time left">{{ icon("timer", 18) }} <span>–:––</span></p>{% endif %}
+      <p class="label" id="count" aria-live="polite"></p>
+      <button class="text-link" type="button" id="finish">Finish test</button>
+    </div>
+  </header>
+  <div class="study-progress" role="progressbar" aria-label="Test progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="progress-fill"></i></div>
+
+  <nav class="qnav" id="qnav" aria-label="Questions"></nav>
+
+  <section class="study-card">
+    <div class="study-main" id="stage" aria-live="polite">
+      <p class="study-loading">{{ icon("loader-circle", 20) }} Getting your test ready…</p>
+    </div>
+    <footer class="study-actions" id="actions"></footer>
+  </section>
+</main>
+
+<template id="icon-check">{{ icon("circle-check", 20) }}</template>
+<template id="icon-x">{{ icon("circle-x", 20) }}</template>
+<template id="icon-arrow">{{ icon("arrow-right", 18) }}</template>
+<template id="icon-back">{{ icon("arrow-left", 18) }}</template>
+{% endblock %}
+{% block scripts %}<script src="/static/js/nav.js" defer></script><script src="/static/js/test.js" defer></script>{% endblock %}

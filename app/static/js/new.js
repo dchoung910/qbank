@@ -13,6 +13,20 @@
   const list = document.getElementById("file-list");
 
   let files = [];
+  // Week per file: read from the name, else the course's latest week. Typing one pins it.
+  const weeks = new Map();
+  const WEEK = /(?<![a-z])(?:week|wk|w)[\s._-]*0*(\d{1,2})(?!\d)/i;
+  function courseWeek() {
+    const option = select.selectedOptions[0];
+    return (option && option.dataset.week) || "";
+  }
+  function weekFor(file) {
+    if (!weeks.has(file)) {
+      const match = WEEK.exec(file.name);
+      weeks.set(file, match ? { value: match[1], pinned: true } : { value: courseWeek(), pinned: false });
+    }
+    return weeks.get(file);
+  }
 
   function size(bytes) {
     if (bytes < 1024 * 1024) return Math.max(1, Math.round(bytes / 1024)) + " KB";
@@ -37,6 +51,22 @@
       const meta = document.createElement("span");
       meta.className = "file-size";
       meta.textContent = size(file.size);
+      const week = document.createElement("label");
+      week.className = "file-week";
+      week.append("Week ");
+      const weekInput = document.createElement("input");
+      weekInput.type = "number";
+      weekInput.name = "weeks";
+      weekInput.min = "1";
+      weekInput.max = "60";
+      weekInput.inputMode = "numeric";
+      weekInput.placeholder = "\u2013";
+      weekInput.value = weekFor(file).value;
+      weekInput.setAttribute("aria-label", "Week for " + file.name);
+      weekInput.addEventListener("click", (e) => e.stopPropagation());
+      weekInput.addEventListener("input", () => weeks.set(file, { value: weekInput.value, pinned: true }));
+      week.appendChild(weekInput);
+      week.addEventListener("click", (e) => e.stopPropagation());
       const remove = document.createElement("button");
       remove.type = "button";
       remove.className = "icon-btn";
@@ -47,7 +77,7 @@
         files.splice(index, 1);
         sync();
       });
-      li.append(name, meta, remove);
+      li.append(name, week, meta, remove);
       list.appendChild(li);
     });
     ready();
@@ -79,6 +109,9 @@
 
   function courseMode() {
     nameInput.hidden = select.value !== "";
+    // Files whose week was a guess follow the course that's picked.
+    for (const file of files) if (!weekFor(file).pinned) weeks.set(file, { value: courseWeek(), pinned: false });
+    if (files.length) sync();
     if (!nameInput.hidden && document.activeElement === select) nameInput.focus();
     ready();
   }

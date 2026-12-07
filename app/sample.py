@@ -167,6 +167,7 @@ def create_sample_course(db: Session, user: User) -> Course:
         title="Gluteal region (example material)",
         text="",
         status="ready",
+        week=1,
         summary=SUMMARY,
         outline=OUTLINE,
     )

@@ -164,3 +164,15 @@ def split_text(text: str, limit: int) -> list[str]:
     if current:
         chunks.append(current)
     return chunks
+
+
+_WEEK = re.compile(r"(?<![a-z])(?:week|wk|w)[\s._-]*0*(\d{1,2})(?!\d)", re.IGNORECASE)
+
+
+def week_from_name(name: str) -> int | None:
+    """Pick the week out of names like "Week_4-gluteal.pdf" or "MSK wk12 notes"."""
+    match = _WEEK.search(name or "")
+    if not match:
+        return None
+    week = int(match.group(1))
+    return week if 1 <= week <= 60 else None

@@ -83,6 +83,9 @@ class Source(Base):
     summary: Mapped[str | None] = mapped_column(Text, nullable=True)
     # [{"heading": str, "points": [str, ...]}, ...]
     outline: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    # Which week of the course this belongs to; null if the student hasn't said.
+    week: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    opened_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
     course: Mapped[Course] = relationship(back_populates="sources")
@@ -132,6 +135,43 @@ class Review(Base):
     reviewed_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, index=True)
 
     item: Mapped[Item] = relationship(back_populates="reviews")
+
+
+class Test(Base):
+    """A set of questions sat in one go, like an exam block."""
+
+    __tablename__ = "tests"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    label: Mapped[str] = mapped_column(String(200))
+    mode: Mapped[str] = mapped_column(String(10))  # tutor | timed
+    seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)  # time allowed; timed only
+    item_ids: Mapped[list] = mapped_column(JSON)
+    # {"<item id>": chosen option index}
+    answers: Mapped[dict] = mapped_column(JSON, default=dict)
+    total: Mapped[int] = mapped_column(Integer)
+    correct: Mapped[int | None] = mapped_column(Integer, nullable=True)  # set when finished
+    started_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+
+
+# Columns added after the first release. create_all() makes new tables but won't alter old ones.
+_ADDED_COLUMNS = {"sources": {"week": "INTEGER", "opened_at": "DATETIME"}}
+
+
+def upgrade(engine) -> None:
+    from sqlalchemy import inspect, text
+
+    inspector = inspect(engine)
+    with engine.begin() as conn:
+        for table, columns in _ADDED_COLUMNS.items():
+            if not inspector.has_table(table):
+                continue
+            have = {c["name"] for c in inspector.get_columns(table)}
+            for name, kind in columns.items():
+                if name not in have:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {kind}"))
 
 
 def make_engine(url: str | None = None):

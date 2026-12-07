@@ -67,33 +67,6 @@
     form.submit();
   });
 
-  // Confirm before anything destructive.
-  document.querySelectorAll("form[data-confirm]").forEach((f) =>
-    f.addEventListener("submit", (e) => {
-      if (!confirm(f.dataset.confirm)) e.preventDefault();
-    })
-  );
-
-  // Delete a card or question from the browse lists.
-  document.querySelectorAll("[data-delete]").forEach((btn) =>
-    btn.addEventListener("click", async (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (!confirm("Delete this for good?")) return;
-      const res = await fetch("/api/items/" + btn.dataset.delete + "/delete", { method: "POST" });
-      if (res.ok) btn.closest("[data-item]").remove();
-    })
-  );
-
-  // Edit a card or question from the browse lists.
-  document.querySelectorAll("[data-edit]").forEach((btn) =>
-    btn.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      window.QBankEdit.open(JSON.parse(btn.dataset.edit), () => location.reload());
-    })
-  );
-
   // While something is being written, poll and refresh when it finishes.
   if (main.dataset.processing === "true") {
     const timer = setInterval(async () => {

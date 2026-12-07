@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Test result · QBank{% endblock %}
+{% block body_class %}world with-side{% endblock %}
+{% block body %}
+{% include "_sidebar.html" %}
+
+<main class="course">
+  <section class="course-head rise">
+    <p class="label"><a href="/">Home</a> / <a href="/tests">Tests</a> / Result</p>
+    <h1 class="lecture-title">{{ test.label }}</h1>
+    <dl class="stats result-stats">
+      <div><dt class="label">Score</dt><dd class="big">{{ percent }}%</dd><dd class="sub">{{ test.correct or 0 }} of {{ test.total }} correct</dd></div>
+      <div><dt class="label">Missed</dt><dd class="big">{{ missed }}</dd><dd class="sub">including skipped</dd></div>
+      <div><dt class="label">Time</dt><dd class="big">{{ minutes }} <small>min</small></dd><dd class="sub">{{ "Timed" if test.mode == "timed" else "Tutor" }} · {{ test.started_at.strftime("%b %-d") }}</dd></div>
+    </dl>
+    <div class="hero-actions">
+      {% if missed %}
+      <form method="post" action="/tests/{{ test.id }}/redo"><button class="btn btn-pill btn-lg" type="submit">Redo the {{ missed }} you missed {{ icon("arrow-right") }}</button></form>
+      {% endif %}
+      <a class="btn btn-ghost" href="/tests">{{ icon("clipboard-list", 16) }} Build another test</a>
+    </div>
+  </section>
+
+  <section class="sheet rise rise-2" aria-label="Questions">
+    {% for r in rows %}{% set item = r.item %}{% include "_question_row.html" %}{% endfor %}
+  </section>
+</main>
+{% endblock %}
+{% block scripts %}<script src="/static/js/nav.js" defer></script><script src="/static/js/edit.js" defer></script><script src="/static/js/items.js" defer></script>{% endblock %}

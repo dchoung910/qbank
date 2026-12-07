@@ -10,6 +10,7 @@
   const bar = fill.parentElement;
 
   const courseId = root.dataset.course;
+  const lectureId = root.dataset.lecture;
   const practice = root.dataset.mode === "practice";
   const back = root.dataset.back;
   const LETTERS = ["A", "B", "C", "D", "E", "F"];
@@ -308,6 +309,7 @@
     if (!current) return showDone();
     updateProgress();
     window.scrollTo({ top: 0 });
+    stage.scrollTop = 0;
     if (current.kind === "card") showCard(current);
     else showQuestion(current);
   }
@@ -324,7 +326,7 @@
         : "Everything due has been seen. Come back later today or tomorrow and the next ones will be waiting.") + "</p>" +
       '<dl class="done-stats"><div><dt class="label">Answered</dt><dd>' + answeredCount + "</dd></div>" +
       '<div><dt class="label">' + (practice ? "Correct" : "Recalled") + "</dt><dd>" + pct + "%</dd></div></dl>" +
-      '<div class="done-actions"><a class="btn btn-main" href="' + esc(back) + '">' + (courseId ? "Back to course" : "Back home") + "</a>" +
+      '<div class="done-actions"><a class="btn btn-main" href="' + esc(back) + '">' + (lectureId ? "Back to lecture" : courseId ? "Back to course" : "Back home") + "</a>" +
       (practice ? '<a class="link-btn" href="' + esc(location.href) + '">Another round</a>' : "") + "</div></section>";
     setActions("");
   }
@@ -332,16 +334,16 @@
   function showEmpty(nextLabel) {
     phase = "done";
     countEl.textContent = "";
-    const practiceHref = "/study?mode=practice" + (courseId ? "&course=" + courseId : "");
+    const practiceHref = "/tests" + (courseId ? "?course=" + courseId : "");
     stage.innerHTML =
       '<section class="done"><h1>' + (practice ? "No questions <em>yet.</em>" : "Nothing due <em>right now.</em>") + "</h1>" +
       "<p>" + (practice
         ? "Add a lecture to this course and questions will appear here."
         : nextLabel
-          ? "Your next review is in about " + esc(nextLabel) + ". Until then, add material or practise questions."
+          ? "Your next review is in about " + esc(nextLabel) + ". Until then, add material or build a test."
           : "Add a lecture to a course and your first cards will be ready in a few minutes.") + "</p>" +
-      '<div class="done-actions"><a class="btn btn-main" href="' + esc(back) + '">' + (courseId ? "Back to course" : "Back home") + "</a>" +
-      (!practice && nextLabel ? '<a class="link-btn" href="' + practiceHref + '">Practise questions</a>' : "") + "</div></section>";
+      '<div class="done-actions"><a class="btn btn-main" href="' + esc(back) + '">' + (lectureId ? "Back to lecture" : courseId ? "Back to course" : "Back home") + "</a>" +
+      (!practice && nextLabel ? '<a class="link-btn" href="' + practiceHref + '">Build a test</a>' : "") + "</div></section>";
     setActions("");
   }
 
@@ -365,6 +367,7 @@
 
   document.addEventListener("keydown", (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+    if (e.target.closest && e.target.closest("input, textarea, select, dialog, .side")) return;
     const key = e.key.toLowerCase();
     if (phase === "front" && (key === " " || key === "enter")) {
       e.preventDefault();
@@ -398,6 +401,7 @@
   async function start() {
     const params = new URLSearchParams({ mode: practice ? "practice" : "due" });
     if (courseId) params.set("course", courseId);
+    if (lectureId) params.set("lecture", lectureId);
     try {
       const res = await fetch("/api/queue?" + params.toString());
       if (res.status === 401) return (location.href = "/login");

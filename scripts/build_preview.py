@@ -56,7 +56,10 @@ SHIM = r"""
     if (path === "/signup") return "signup.html";
     if (path === "/new") return "new.html";
     if (path.indexOf("/courses/") === 0) return "course-" + (tab || "material") + ".html";
-    if (path === "/study") return url.searchParams.get("mode") === "practice" ? "practice.html" : "study.html";
+    if (path === "/study") return "study.html";
+    if (path === "/tests") return "tests.html";
+    if (/^\/tests\/\d+$/.test(path)) return "result.html";
+    if (path.indexOf("/lectures/") === 0) return "lecture.html";
     return null;
   }
   function go(file) {
@@ -80,6 +83,7 @@ SHIM = r"""
     var action = form.getAttribute("action") || "";
     if (action === "/logout") return go("login.html");
     if (action === "/login" || action === "/signup") return go("home.html");
+    if (action === "/tests" || /\/redo$/.test(action)) return go("test.html");
     toast(SAVED);
     var busy = document.getElementById("drop-busy");
     if (busy && !busy.hidden) setTimeout(function () { location.reload(); }, 1600);
@@ -93,7 +97,7 @@ SHIM = r"""
   // A much-simplified scheduler: enough to make a session feel right.
   var seen = {};
   function review(id, body) {
-    var items = DATA.due.items.concat(DATA.practice.items);
+    var items = DATA.due.items;
     var item = items.filter(function (i) { return i.id === id; })[0];
     var correct = null, rating = body.rating;
     if (item.kind === "question") {
@@ -116,8 +120,13 @@ SHIM = r"""
   window.fetch = function (url, options) {
     url = String(url);
     var m;
-    if (url.indexOf("/api/queue") === 0) {
-      return json(JSON.parse(JSON.stringify(url.indexOf("mode=practice") > 0 ? DATA.practice : DATA.due)));
+    if (url.indexOf("/api/queue") === 0) return json(JSON.parse(JSON.stringify(DATA.due)));
+    if (/^\/api\/tests\/\d+\/finish/.test(url)) return json({ url: "/tests/1" });
+    if (/^\/api\/tests\/\d+\/answer/.test(url)) return json({ ok: true });
+    if (/^\/api\/tests\/\d+$/.test(url)) {
+      var test = JSON.parse(JSON.stringify(DATA.test));
+      if (window.QBANK_PATH === "/tests/timed") { test.mode = "timed"; test.secondsLeft = test.items.length * 90; }
+      return json(test);
     }
     if ((m = url.match(/^\/api\/items\/(\d+)\/review/))) {
       return json(review(Number(m[1]), JSON.parse((options && options.body) || "{}")));
@@ -128,7 +137,7 @@ SHIM = r"""
       var payload = edit.front != null
         ? { front: edit.front, back: edit.back }
         : { stem: edit.stem, choices: edit.choices, answer: edit.answer, explanation: edit.explanation };
-      var known = DATA.due.items.concat(DATA.practice.items).filter(function (i) { return i.id === Number(m[1]); })[0];
+      var known = DATA.due.items.filter(function (i) { return i.id === Number(m[1]); })[0];
       if (known && known.payload.difficulty) payload.difficulty = known.payload.difficulty;
       toast("Edited for this preview only; in the real app the change is saved.");
       return json({ ok: true, payload: payload, topic: edit.topic });
@@ -165,9 +174,12 @@ SHELL = """<!DOCTYPE html>
     <button type="button" data-view="home">Home</button>
     <button type="button" data-view="new">New material</button>
     <button type="button" data-view="course-material">Course</button>
-    <button type="button" data-view="course-outline">Outline</button>
-    <button type="button" data-view="study">Study</button>
-    <button type="button" data-view="practice">Practice</button>
+    <button type="button" data-view="lecture">Lecture</button>
+    <button type="button" data-view="study">Review</button>
+    <button type="button" data-view="tests">Test builder</button>
+    <button type="button" data-view="test">Tutor test</button>
+    <button type="button" data-view="test-timed">Timed test</button>
+    <button type="button" data-view="result">Result</button>
     <button type="button" data-view="login">Sign in</button>
   </nav>
 </div>
@@ -180,7 +192,7 @@ SHELL = """<!DOCTYPE html>
   function mark(view) {
     buttons.forEach(function (b) {
       var on = b.dataset.view === view ||
-        (b.dataset.view === "course-material" && (view === "course-cards" || view === "course-questions"));
+        (b.dataset.view === "course-material" && view.indexOf("course-") === 0);
       b.setAttribute("aria-current", String(on));
     });
     if (location.hash.slice(1) !== view) { try { history.replaceState(null, "", "#" + view); } catch (e) {} }
@@ -238,11 +250,21 @@ def main(out: Path) -> None:
             views[f"course-{tab}"] = localise(client.get(f"/courses/1?tab={tab}").text, "/courses/1")
         views["new"] = localise(client.get("/new").text, "/new")
         views["study"] = localise(client.get("/study").text, "/study")
-        views["practice"] = localise(client.get("/study?mode=practice").text, "/study")
-        data = {
-            "due": client.get("/api/queue").json(),
-            "practice": client.get("/api/queue?mode=practice").json(),
-        }
+        views["lecture"] = localise(client.get("/lectures/1").text, "/lectures/1")
+        data = {"due": client.get("/api/queue").json()}
+        # One open tutor test to click through, and one finished timed test for the result page.
+        client.post("/tests", data={"scope": ["1:1"], "count": "0", "mode": "tutor"})
+        views["test"] = localise(client.get("/tests/1").text, "/tests/1")
+        data["test"] = client.get("/api/tests/1").json()
+        client.post("/tests", data={"scope": ["1:1"], "count": "0", "mode": "timed"})
+        views["test-timed"] = localise(client.get("/tests/2").text, "/tests/timed")
+        sat = client.get("/api/tests/2").json()["items"]
+        client.post("/api/tests/2/answer", json={"item": sat[0]["id"], "choice": sat[0]["payload"]["answer"]})
+        client.post("/api/tests/2/answer", json={"item": sat[1]["id"], "choice": (sat[1]["payload"]["answer"] + 1) % 5})
+        client.post("/api/tests/2/answer", json={"item": sat[2]["id"], "choice": sat[2]["payload"]["answer"]})
+        client.post("/api/tests/2/finish")
+        views["result"] = localise(client.get("/tests/2").text, "/tests/2")
+        views["tests"] = localise(client.get("/tests").text, "/tests")
     for name, html in views.items():
         (out / f"{name}.html").write_text(html)
     (out / "preview-data.js").write_text("window.QBANK_PREVIEW = " + json.dumps(data) + ";\n")

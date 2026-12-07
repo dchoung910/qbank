@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Tests · QBank{% endblock %}
+{% block body_class %}world with-side{% endblock %}
+{% block body %}
+{% include "_sidebar.html" %}
+
+<main class="course tests">
+  <section class="course-head rise">
+    <p class="label"><a href="/">Home</a> / Tests</p>
+    <h1>Build a <em>test.</em></h1>
+    <p class="lead">Pick what it covers and how you want to sit it. Tests don't change your review schedule.</p>
+  </section>
+
+  {% if not groups %}
+  <p class="empty">You don't have any questions yet. <a href="/new">Add a lecture</a> and they'll appear here.</p>
+  {% else %}
+  <form class="builder rise rise-2" id="builder" method="post" action="/tests">
+    {% if error %}<p class="form-error" role="alert">{{ icon("triangle-alert", 16) }} {{ error }}</p>{% endif %}
+
+    <fieldset class="glass build-step">
+      <legend class="label">1 · What it covers</legend>
+      {% if lecture %}
+      <input type="hidden" name="lecture" value="{{ lecture.id }}">
+      <p class="build-lecture">{{ icon("file-text", 18) }} <b>{{ lecture.title }}</b> <span class="meta">{{ lecture.course.name }}{% if lecture.week %} · Week {{ lecture.week }}{% endif %}</span>
+        <a class="text-link" href="/tests">Choose courses and weeks instead</a></p>
+      {% else %}
+      <div class="scope">
+        {% for g in groups %}
+        {% set course_on = pre_course == g.id and pre_week is none %}
+        <div class="scope-course" data-course="{{ g.id }}">
+          <label class="check scope-all"><input type="checkbox" data-all {% if course_on or (pre_course is none and groups | length == 1) %}checked{% endif %}> <b>{{ g.name }}</b> <span class="meta">{{ g.n }} {{ "question" if g.n == 1 else "questions" }}</span></label>
+          <div class="scope-weeks">
+            {% for w in g.weeks %}
+            <label class="chip-check"><input type="checkbox" name="scope" value="{{ g.id }}:{{ w.week }}"
+              {% if course_on or (pre_course is none and groups | length == 1) or (pre_course == g.id and pre_week == w.week) %}checked{% endif %}>
+              <span>{% if w.week %}Week {{ w.week }}{% else %}No week{% endif %} <i>{{ w.n }}</i></span></label>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </fieldset>
+
+    <fieldset class="glass build-step">
+      <legend class="label">2 · Which questions</legend>
+      <div class="seg" role="radiogroup" aria-label="Which questions">
+        <label><input type="radio" name="which" value="all" checked><span>All <i data-n="all"></i></span></label>
+        <label><input type="radio" name="which" value="unseen"><span>Never answered <i data-n="unseen"></i></span></label>
+        <label><input type="radio" name="which" value="missed"><span>Missed last time <i data-n="missed"></i></span></label>
+      </div>
+      <div class="seg" role="radiogroup" aria-label="How many">
+        <label><input type="radio" name="count" value="10"><span>10</span></label>
+        <label><input type="radio" name="count" value="20" checked><span>20</span></label>
+        <label><input type="radio" name="count" value="40"><span>40</span></label>
+        <label><input type="radio" name="count" value="0"><span>All</span></label>
+      </div>
+    </fieldset>
+
+    <fieldset class="glass build-step">
+      <legend class="label">3 · How you sit it</legend>
+      <div class="modes">
+        <label class="mode"><input type="radio" name="mode" value="tutor" checked>
+          <span><b>Tutor</b> See the answer and explanation after each question. No clock.</span></label>
+        <label class="mode"><input type="radio" name="mode" value="timed">
+          <span><b>Timed</b> Like exam day: 90 seconds a question, answers at the end.</span></label>
+      </div>
+    </fieldset>
+
+    <div class="build-go">
+      <p class="lead" id="build-summary" aria-live="polite"></p>
+      <button class="btn btn-pill btn-lg" type="submit" id="build-start">Start test {{ icon("arrow-right") }}</button>
+    </div>
+  </form>
+  <script type="application/json" id="pool">{{ pool | tojson }}</script>
+  {% endif %}
+
+  {% if past %}
+  <h2 class="list-head">Past tests <span>{{ past | length }}</span></h2>
+  <section class="sources" aria-label="Past tests">
+    {% for t in past %}
+    <article class="glass source">
+      <span class="source-icon">{{ icon("timer" if t.mode == "timed" else "clipboard-list", 20) }}</span>
+      <div class="source-body">
+        <h3><a href="/tests/{{ t.id }}">{{ t.label }}</a></h3>
+        <p class="meta">{{ "Timed" if t.mode == "timed" else "Tutor" }} · {{ t.total }} {{ "question" if t.total == 1 else "questions" }} · {{ t.started_at.strftime("%b %-d") }}</p>
+      </div>
+      <div class="source-actions">
+        {% if t.finished_at %}<span class="score">{{ (100 * (t.correct or 0) / t.total) | round | int if t.total else 0 }}%</span>
+        {% else %}<a class="btn btn-ghost btn-sm" href="/tests/{{ t.id }}">Continue</a>{% endif %}
+        <form method="post" action="/tests/{{ t.id }}/delete" data-confirm="Remove this test from your history?">
+          <button class="icon-btn" type="submit" aria-label="Remove test">{{ icon("trash-2", 16) }}</button>
+        </form>
+      </div>
+    </article>
+    {% endfor %}
+  </section>
+  {% endif %}
+</main>
+{% endblock %}
+{% block scripts %}<script src="/static/js/nav.js" defer></script><script src="/static/js/items.js" defer></script><script src="/static/js/tests.js" defer></script>{% endblock %}

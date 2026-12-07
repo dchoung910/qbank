@@ -87,10 +87,12 @@ def day_start(now: datetime, tz_offset_minutes: int = 0) -> datetime:
     return local_midnight + timedelta(minutes=tz_offset_minutes)
 
 
-def _scope(user_id: int, course_id: int | None):
+def _scope(user_id: int, course_id: int | None, source_id: int | None = None):
     stmt = select(Item).join(Course).where(Course.user_id == user_id, Item.suspended.is_(False))
     if course_id is not None:
         stmt = stmt.where(Item.course_id == course_id)
+    if source_id is not None:
+        stmt = stmt.where(Item.source_id == source_id)
     return stmt
 
 
@@ -104,15 +106,19 @@ def new_allowance(db: Session, user_id: int, now: datetime, per_day: int, tz_off
     return max(per_day - (introduced or 0), 0)
 
 
-def due_items(db: Session, user_id: int, course_id: int | None, now: datetime) -> list[Item]:
-    stmt = _scope(user_id, course_id).where(Item.state != "new", Item.due <= now).order_by(Item.due)
+def due_items(
+    db: Session, user_id: int, course_id: int | None, now: datetime, source_id: int | None = None
+) -> list[Item]:
+    stmt = _scope(user_id, course_id, source_id).where(Item.state != "new", Item.due <= now).order_by(Item.due)
     return list(db.scalars(stmt))
 
 
-def new_items(db: Session, user_id: int, course_id: int | None, limit: int) -> list[Item]:
+def new_items(
+    db: Session, user_id: int, course_id: int | None, limit: int, source_id: int | None = None
+) -> list[Item]:
     if limit <= 0:
         return []
-    base = _scope(user_id, course_id).where(Item.state == "new").order_by(Item.id)
+    base = _scope(user_id, course_id, source_id).where(Item.state == "new").order_by(Item.id)
     cards = list(db.scalars(base.where(Item.kind == "card").limit(limit)))
     questions = list(db.scalars(base.where(Item.kind == "question").limit(limit)))
     mixed: list[Item] = []
@@ -132,10 +138,11 @@ def build_queue(
     now: datetime,
     per_day: int,
     tz_offset: int = 0,
+    source_id: int | None = None,
 ) -> list[Item]:
     """Today's sitting: everything due, with today's new items spread through it."""
-    due = due_items(db, user_id, course_id, now)
-    fresh = new_items(db, user_id, course_id, new_allowance(db, user_id, now, per_day, tz_offset))
+    due = due_items(db, user_id, course_id, now, source_id)
+    fresh = new_items(db, user_id, course_id, new_allowance(db, user_id, now, per_day, tz_offset), source_id)
     if not fresh:
         return due
     if not due:
@@ -153,10 +160,18 @@ def build_queue(
     return queue
 
 
-def counts(db: Session, user_id: int, course_id: int | None, now: datetime, per_day: int, tz_offset: int = 0):
-    """(due now, new available today) for a course or for everything."""
-    due = len(due_items(db, user_id, course_id, now))
-    fresh = len(new_items(db, user_id, course_id, new_allowance(db, user_id, now, per_day, tz_offset)))
+def counts(
+    db: Session,
+    user_id: int,
+    course_id: int | None,
+    now: datetime,
+    per_day: int,
+    tz_offset: int = 0,
+    source_id: int | None = None,
+):
+    """(due now, new available today) for a lecture, a course or everything."""
+    due = len(due_items(db, user_id, course_id, now, source_id))
+    fresh = len(new_items(db, user_id, course_id, new_allowance(db, user_id, now, per_day, tz_offset), source_id))
     return due, fresh
 
 

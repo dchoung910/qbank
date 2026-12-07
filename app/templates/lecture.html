@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ source.title }} · QBank{% endblock %}
+{% block body_class %}world with-side{% endblock %}
+{% block body %}
+{% include "_sidebar.html" %}
+
+<main class="course">
+  <section class="course-head rise">
+    <p class="label"><a href="/">Home</a> / <a href="/courses/{{ course.id }}">{{ course.name }}</a> / {% if source.week %}Week {{ source.week }}{% else %}Lecture{% endif %}</p>
+    <h1 class="lecture-title">{{ source.title }}</h1>
+    <p class="lead">{{ cards | length }} {{ "card" if cards | length == 1 else "cards" }} · {{ questions | length }} {{ "question" if questions | length == 1 else "questions" }}{% if source.filename %} · {{ source.filename }}{% endif %}</p>
+    <div class="hero-actions">
+      {% if due %}
+        <a class="btn btn-pill btn-lg" href="/study?lecture={{ source.id }}">Study this lecture · {{ due }} {{ icon("arrow-right") }}</a>
+      {% elif cards or questions %}
+        <span class="chip-quiet">{{ icon("check", 16) }} Caught up for today</span>
+      {% endif %}
+      {% if questions %}
+        <a class="btn btn-ghost" href="/tests?lecture={{ source.id }}">{{ icon("clipboard-list", 16) }} Test me on this</a>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if source.status == "ready" %}
+  <section class="sheet rise rise-2" aria-label="Outline">
+    <article class="outline">
+      <p class="label">Outline</p>
+      {% if source.summary %}<p class="outline-summary">{{ source.summary | md }}</p>{% endif %}
+      {% for section in source.outline or [] %}
+      <h3>{{ section.heading }}</h3>
+      <ul>{% for point in section.points %}<li>{{ point | md }}</li>{% endfor %}</ul>
+      {% endfor %}
+    </article>
+  </section>
+
+  {% if cards %}
+  <h2 class="list-head">Cards <span>{{ cards | length }}</span></h2>
+  <section class="sheet" aria-label="Cards">
+    {% for item in cards %}{% include "_card_row.html" %}{% endfor %}
+  </section>
+  {% endif %}
+
+  {% if questions %}
+  <h2 class="list-head">Questions <span>{{ questions | length }}</span></h2>
+  <section class="sheet" aria-label="Questions">
+    {% for item in questions %}{% include "_question_row.html" %}{% endfor %}
+  </section>
+  {% endif %}
+  {% elif source.status == "processing" %}
+  <p class="empty">This lecture is still being written. It usually takes a few minutes.</p>
+  {% else %}
+  <p class="empty">{{ source.error }}</p>
+  {% endif %}
+</main>
+{% endblock %}
+{% block scripts %}<script src="/static/js/nav.js" defer></script><script src="/static/js/edit.js" defer></script><script src="/static/js/items.js" defer></script>{% endblock %}

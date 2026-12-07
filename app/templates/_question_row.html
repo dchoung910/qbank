@@ -1,0 +1,23 @@
+    <details class="row qrow" data-item="{{ item.id }}">
+      <summary>
+        <div class="row-main">
+          <p class="row-q clamp">{{ item.payload.stem }}</p>
+          <p class="row-a">{{ item.topic }}{% if item.payload.difficulty %} · {{ item.payload.difficulty | capitalize }}{% endif %}</p>
+        </div>
+        <div class="row-side">
+          {% if r is defined %}<span class="tag {{ 'ok' if r.right else 'bad' }}">{{ "Correct" if r.right else "Skipped" if r.chosen is none else "Missed" }}</span>
+          {% else %}<span class="tag">{{ item | when }}</span>{% endif %}
+          <button class="icon-btn" type="button" data-edit='{{ {"id": item.id, "kind": item.kind, "topic": item.topic, "payload": item.payload} | tojson }}' aria-label="Edit">{{ icon("pencil", 16) }}</button>
+        <button class="icon-btn" type="button" data-delete="{{ item.id }}" aria-label="Delete this question">{{ icon("trash-2", 16) }}</button>
+        </div>
+      </summary>
+      <div class="qrow-body">
+        <p>{{ item.payload.stem }}</p>
+        <ol type="A">
+          {% for choice in item.payload.choices %}
+          <li class="{{ 'right' if loop.index0 == item.payload.answer }}"><b>{{ choice.text }}</b>{% if loop.index0 == item.payload.answer %} <span class="tag ok">Answer</span>{% endif %}{% if r is defined and r.chosen == loop.index0 and not r.right %} <span class="tag bad">Your answer</span>{% endif %}<br><span>{{ choice.why | md }}</span></li>
+          {% endfor %}
+        </ol>
+        <p>{{ item.payload.explanation | md }}</p>
+      </div>
+    </details>

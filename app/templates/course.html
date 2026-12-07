@@ -10,7 +10,7 @@
     <h1>{{ course.name }}</h1>
     <p class="lead">
       {{ n_cards }} {{ "card" if n_cards == 1 else "cards" }} · {{ n_questions }} {{ "question" if n_questions == 1 else "questions" }} ·
-      {{ course.sources | length }} {{ "source" if course.sources | length == 1 else "sources" }}
+      {{ course.sources | length }} {{ "lecture" if course.sources | length == 1 else "lectures" }}
       {% if n_cards + n_questions %} · {{ learned }} learned{% endif %}
     </p>
     <div class="hero-actions">
@@ -20,7 +20,7 @@
         <span class="chip-quiet">{{ icon("check", 16) }} Caught up for today</span>
       {% endif %}
       {% if n_questions %}
-        <a class="btn btn-ghost" href="/study?course={{ course.id }}&mode=practice">{{ icon("clipboard-list", 16) }} Practise questions</a>
+        <a class="btn btn-ghost" href="/tests?course={{ course.id }}">{{ icon("clipboard-list", 16) }} Build a test</a>
       {% endif %}
     </div>
   </section>
@@ -52,7 +52,7 @@
   </form>
 
   <nav class="tabs" aria-label="Course sections">
-    <a href="?tab=material" {% if tab == "material" %}aria-current="page"{% endif %}>Material <span>{{ course.sources | length }}</span></a>
+    <a href="?tab=material" {% if tab == "material" %}aria-current="page"{% endif %}>Lectures <span>{{ course.sources | length }}</span></a>
     <a href="?tab=outline" {% if tab == "outline" %}aria-current="page"{% endif %}>Outline</a>
     <a href="?tab=cards" {% if tab == "cards" %}aria-current="page"{% endif %}>Cards <span>{{ n_cards }}</span></a>
     <a href="?tab=questions" {% if tab == "questions" %}aria-current="page"{% endif %}>Questions <span>{{ n_questions }}</span></a>
@@ -60,7 +60,12 @@
 
   {% if tab == "material" %}
   <section class="sources" aria-label="Material">
-    {% for s in course.sources | reverse %}
+    {% for week, sources in week_groups %}
+    <div class="week-head">
+      <h2>{% if week %}Week {{ week }}{% else %}No week yet{% endif %}</h2>
+      {% if week %}<a class="text-link" href="/tests?course={{ course.id }}&week={{ week }}">Test me on week {{ week }}</a>{% endif %}
+    </div>
+    {% for s in sources | reverse %}
     <article class="glass source {{ s.status }}" data-source="{{ s.id }}" data-status="{{ s.status }}">
       <span class="source-icon">
         {% if s.status == "processing" %}<span class="spin">{{ icon("loader-circle", 20) }}</span>
@@ -68,7 +73,7 @@
         {% else %}{{ icon("file-text", 20) }}{% endif %}
       </span>
       <div class="source-body">
-        <h3>{{ s.title }}</h3>
+        <h3>{% if s.status == "ready" %}<a href="/lectures/{{ s.id }}">{{ s.title }}</a>{% else %}{{ s.title }}{% endif %}</h3>
         {% if s.status == "processing" %}
           <p class="meta"><span data-progress>{{ s.progress or "Working" }}</span>… this usually takes a few minutes. You can leave this page.</p>
         {% elif s.status == "failed" %}
@@ -79,6 +84,9 @@
         {% endif %}
       </div>
       <div class="source-actions">
+        <form method="post" action="/sources/{{ s.id }}/week" class="week-set">
+          <label>Week <input name="week" type="number" min="1" max="60" inputmode="numeric" value="{{ s.week or '' }}" placeholder="–" aria-label="Week for {{ s.title }}" data-autosubmit></label>
+        </form>
         {% if s.status == "failed" and s.text %}
         <form method="post" action="/sources/{{ s.id }}/retry"><button class="btn btn-ghost btn-sm" type="submit">{{ icon("rotate-cw", 14) }} Retry</button></form>
         {% endif %}
@@ -89,6 +97,7 @@
         {% endif %}
       </div>
     </article>
+    {% endfor %}
     {% else %}
     <p class="empty">Nothing here yet. Drop in your first lecture above.</p>
     {% endfor %}
@@ -115,17 +124,7 @@
   {% elif tab == "cards" %}
   <section class="sheet" aria-label="Cards">
     {% for item in items %}
-    <article class="row" data-item="{{ item.id }}">
-      <div class="row-main">
-        <p class="row-q">{{ item.payload.front | md }}</p>
-        <p class="row-a">{{ item.payload.back | md }}</p>
-      </div>
-      <div class="row-side">
-        <span class="tag">{{ item | when }}</span>
-        <button class="icon-btn" type="button" data-edit='{{ {"id": item.id, "kind": item.kind, "topic": item.topic, "payload": item.payload} | tojson }}' aria-label="Edit">{{ icon("pencil", 16) }}</button>
-        <button class="icon-btn" type="button" data-delete="{{ item.id }}" aria-label="Delete this card">{{ icon("trash-2", 16) }}</button>
-      </div>
-    </article>
+    {% include "_card_row.html" %}
     {% else %}
     <p class="empty">No cards yet.</p>
     {% endfor %}
@@ -134,28 +133,7 @@
   {% elif tab == "questions" %}
   <section class="sheet" aria-label="Questions">
     {% for item in items %}
-    <details class="row qrow" data-item="{{ item.id }}">
-      <summary>
-        <div class="row-main">
-          <p class="row-q clamp">{{ item.payload.stem }}</p>
-          <p class="row-a">{{ item.topic }}{% if item.payload.difficulty %} · {{ item.payload.difficulty | capitalize }}{% endif %}</p>
-        </div>
-        <div class="row-side">
-          <span class="tag">{{ item | when }}</span>
-          <button class="icon-btn" type="button" data-edit='{{ {"id": item.id, "kind": item.kind, "topic": item.topic, "payload": item.payload} | tojson }}' aria-label="Edit">{{ icon("pencil", 16) }}</button>
-        <button class="icon-btn" type="button" data-delete="{{ item.id }}" aria-label="Delete this question">{{ icon("trash-2", 16) }}</button>
-        </div>
-      </summary>
-      <div class="qrow-body">
-        <p>{{ item.payload.stem }}</p>
-        <ol type="A">
-          {% for choice in item.payload.choices %}
-          <li class="{{ 'right' if loop.index0 == item.payload.answer }}"><b>{{ choice.text }}</b>{% if loop.index0 == item.payload.answer %} <span class="tag ok">Answer</span>{% endif %}<br><span>{{ choice.why | md }}</span></li>
-          {% endfor %}
-        </ol>
-        <p>{{ item.payload.explanation | md }}</p>
-      </div>
-    </details>
+    {% include "_question_row.html" %}
     {% else %}
     <p class="empty">No questions yet.</p>
     {% endfor %}
@@ -174,4 +152,4 @@
   </footer>
 </main>
 {% endblock %}
-{% block scripts %}<script src="/static/js/nav.js" defer></script><script src="/static/js/edit.js" defer></script><script src="/static/js/course.js" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/js/nav.js" defer></script><script src="/static/js/edit.js" defer></script><script src="/static/js/items.js" defer></script><script src="/static/js/course.js" defer></script>{% endblock %}

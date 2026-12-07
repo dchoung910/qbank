@@ -20,7 +20,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from . import auth, config, generate, ingest, sample, srs
 from .icons import ICONS
-from .models import Base, Course, Item, Review, Source, User, make_engine, make_session_factory
+from .models import Base, Course, Item, Review, Source, Test, User, make_engine, make_session_factory, upgrade
 
 log = logging.getLogger("qbank")
 HERE = Path(__file__).resolve().parent
@@ -60,6 +60,34 @@ class ReviewIn(BaseModel):
     practice: bool = False  # log only; leave the schedule alone
 
 
+class TestAnswer(BaseModel):
+    item: int
+    choice: int | None = None
+
+
+def parse_week(value: str | None) -> int | None:
+    value = (value or "").strip()
+    if value.isdigit() and 1 <= int(value) <= 60:
+        return int(value)
+    return None
+
+
+def week_ranges(weeks: list[int]) -> str:
+    """[3, 4, 5, 8] -> "Weeks 3–5, 8"."""
+    weeks = sorted(set(weeks))
+    if not weeks:
+        return ""
+    runs, start, prev = [], weeks[0], weeks[0]
+    for w in weeks[1:] + [None]:
+        if w is not None and w == prev + 1:
+            prev = w
+            continue
+        runs.append(str(start) if start == prev else f"{start}–{prev}")
+        if w is not None:
+            start = prev = w
+    return ("Week " if len(weeks) == 1 else "Weeks ") + ", ".join(runs)
+
+
 class ChoiceEdit(BaseModel):
     text: str
     why: str = ""
@@ -78,6 +106,7 @@ class ItemEdit(BaseModel):
 def create_app(database_url: str | None = None, generator: generate.Generator | None = None) -> FastAPI:
     engine = make_engine(database_url)
     Base.metadata.create_all(engine)
+    upgrade(engine)
     SessionLocal = make_session_factory(engine)
     run_generator = generator or generate.generate_study_set
 
@@ -191,7 +220,90 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
                  "fresh": fresh, **k, "total": k["card"] + k["question"]}
             )
         due_all, fresh_all = srs.counts(db, user.id, None, now, config.NEW_PER_DAY, tzo)
-        return {"courses": rows, "due": due_all + fresh_all, "due_only": due_all, "fresh": fresh_all, "active": active}
+        # Recent: lectures by when they were last opened, or added if never opened.
+        touched = func.coalesce(Source.opened_at, Source.created_at)
+        recent = list(
+            db.scalars(
+                select(Source)
+                .join(Course)
+                .where(Course.user_id == user.id, Source.status == "ready")
+                .order_by(touched.desc(), Source.id.desc())
+                .limit(4)
+            )
+        )
+        return {
+            "courses": rows, "due": due_all + fresh_all, "due_only": due_all, "fresh": fresh_all,
+            "active": active, "recent": recent,
+        }
+
+    def own_test(db: Session, user: User, test_id: int) -> Test:
+        test = db.get(Test, test_id)
+        if test is None or test.user_id != user.id:
+            raise HTTPException(404, "Test not found")
+        return test
+
+    def question_pool(db: Session, user: User) -> list[dict]:
+        """Every question the student has, with its week and how they last did on it."""
+        rows = db.execute(
+            select(Item.id, Item.course_id, Item.source_id, Source.week)
+            .join(Course, Item.course_id == Course.id)
+            .outerjoin(Source, Item.source_id == Source.id)
+            .where(Course.user_id == user.id, Item.kind == "question", Item.suspended.is_(False))
+        ).all()
+        last: dict[int, bool] = {}
+        for item_id, correct in db.execute(
+            select(Review.item_id, Review.correct)
+            .where(Review.user_id == user.id, Review.correct.is_not(None))
+            .order_by(Review.reviewed_at, Review.id)
+        ):
+            last[item_id] = correct
+        return [
+            {
+                "id": item_id, "course": course_id, "source": source_id, "week": week or 0,
+                "status": "unseen" if item_id not in last else "ok" if last[item_id] else "missed",
+            }
+            for item_id, course_id, source_id, week in rows
+        ]
+
+    def finish_test(db: Session, test: Test, now: datetime) -> None:
+        if test.finished_at is not None:
+            return
+        items = {i.id: i for i in db.scalars(select(Item).where(Item.id.in_(test.item_ids)))}
+        correct = 0
+        for key, choice in (test.answers or {}).items():
+            item = items.get(int(key))
+            if item is None:
+                continue
+            right = choice == item.payload["answer"]
+            correct += right
+            if test.mode == "timed":  # tutor answers were logged as they were given
+                db.add(
+                    Review(user_id=test.user_id, item_id=item.id, rating=srs.GOOD if right else srs.AGAIN,
+                           correct=right, practice=True)
+                )
+        test.correct = correct
+        test.finished_at = now
+
+    def tests_page_context(db: Session, user: User, request: Request, **extra) -> dict:
+        now = datetime.now(timezone.utc)
+        nav = nav_context(db, user, now, tz_offset(request), "tests")
+        pool = question_pool(db, user)
+        groups = []
+        for c in nav["courses"]:
+            mine = [q for q in pool if q["course"] == c["id"]]
+            if not mine:
+                continue
+            weeks = sorted({q["week"] for q in mine}, key=lambda w: (w == 0, w))
+            groups.append(
+                {"id": c["id"], "name": c["name"], "n": len(mine),
+                 "weeks": [{"week": w, "n": sum(1 for q in mine if q["week"] == w)} for w in weeks]}
+            )
+        past = list(db.scalars(select(Test).where(Test.user_id == user.id).order_by(Test.id.desc()).limit(30)))
+        context = {"user": user, "nav": nav, "pool": pool, "groups": groups, "past": past, "error": None,
+                   "lecture": None, "pre_course": None, "pre_week": None}
+        context.update(extra)
+        return context
+
 
     # ------------------------------------------------------------- generation
 
@@ -367,6 +479,14 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
         db.commit()
         return RedirectResponse(f"/courses/{course.id}", status_code=303)
 
+    def week_groups(course: Course) -> list[tuple[int | None, list[Source]]]:
+        """Lectures by week, latest week first; ones without a week come last."""
+        by_week: dict[int | None, list[Source]] = {}
+        for source in course.sources:
+            by_week.setdefault(source.week, []).append(source)
+        order = sorted((w for w in by_week if w), reverse=True) + ([None] if None in by_week else [])
+        return [(w, by_week[w]) for w in order]
+
     @app.get("/courses/{course_id}", response_class=HTMLResponse)
     def course_page(
         request: Request,
@@ -413,6 +533,7 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
             learned=k["learned"],
             items=items,
             per_source=per_source,
+            week_groups=week_groups(course),
             processing=any(s.status == "processing" for s in course.sources),
             can_generate=config.generation_configured() or generator is not None,
             accept=",".join(sorted(ingest.SUPPORTED)),
@@ -435,12 +556,18 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
         return RedirectResponse("/", status_code=303)
 
     async def store_material(
-        db: Session, course: Course, files: list[UploadFile], text: str, title: str, background: BackgroundTasks
+        db: Session, course: Course, files: list[UploadFile], text: str, title: str, background: BackgroundTasks,
+        weeks: list[str] | None = None, paste_week: str = "",
     ) -> int:
-        """Save dropped files and pasted text as sources and queue each for generation."""
-        created: list[Source] = []
+        """Save dropped files and pasted text as sources and queue each for generation.
 
-        def add(title: str, filename: str | None, body: str, error: str | None = None) -> None:
+        The week comes from what the student set, else the file name, else the course's latest week.
+        """
+        created: list[Source] = []
+        latest_week = db.scalar(select(func.max(Source.week)).where(Source.course_id == course.id))
+        weeks = weeks or []
+
+        def add(title: str, filename: str | None, body: str, error: str | None = None, week: int | None = None) -> None:
             if error is None and len(body) > config.MAX_SOURCE_CHARS:
                 error = (
                     f"This is very long ({len(body):,} characters). Split it into chapters or "
@@ -454,30 +581,31 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
                 status="failed" if error else "processing",
                 error=error,
                 progress=None if error else "Queued",
+                week=week,
             )
             db.add(source)
             created.append(source)
 
-        for upload in files:
-            if not upload.filename:
-                continue
+        for index, upload in enumerate(f for f in files if f.filename):
             name = Path(upload.filename).name
+            week = parse_week(weeks[index] if index < len(weeks) else "") or ingest.week_from_name(name) or latest_week
             data = await upload.read(config.MAX_UPLOAD_BYTES + 1)
             if len(data) > config.MAX_UPLOAD_BYTES:
-                add(ingest.title_from_filename(name), name, "", "This file is larger than 40 MB.")
+                add(ingest.title_from_filename(name), name, "", "This file is larger than 40 MB.", week)
                 continue
             try:
-                add(ingest.title_from_filename(name), name, ingest.extract_text(name, data))
+                add(ingest.title_from_filename(name), name, ingest.extract_text(name, data), None, week)
             except ingest.IngestError as exc:
-                add(ingest.title_from_filename(name), name, "", str(exc))
+                add(ingest.title_from_filename(name), name, "", str(exc), week)
 
         pasted = text.strip()
         if pasted:
             heading = title.strip() or pasted.splitlines()[0][:60] or "Pasted notes"
+            week = parse_week(paste_week) or ingest.week_from_name(heading) or latest_week
             if len(pasted) < 80:
-                add(heading, None, "", "There's too little text here to make study material from.")
+                add(heading, None, "", "There's too little text here to make study material from.", week)
             else:
-                add(heading, None, pasted)
+                add(heading, None, pasted, None, week)
 
         db.commit()
         for source in created:
@@ -499,6 +627,19 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
         await store_material(db, course, files, text, title, background)
         return RedirectResponse(f"/courses/{course.id}", status_code=303)
 
+    def course_weeks(db: Session, nav: dict) -> dict[int, int]:
+        """The latest week in each course: the default for a file whose name doesn't say."""
+        ids = [c["id"] for c in nav["courses"]]
+        if not ids:
+            return {}
+        return {
+            cid: week
+            for cid, week in db.execute(
+                select(Source.course_id, func.max(Source.week)).where(Source.course_id.in_(ids)).group_by(Source.course_id)
+            )
+            if week
+        }
+
     @app.get("/new", response_class=HTMLResponse)
     def new_material_page(
         request: Request,
@@ -515,6 +656,7 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
             nav=nav,
             selected=selected,
             error=None,
+            course_weeks=course_weeks(db, nav),
             can_generate=config.generation_configured() or generator is not None,
             accept=",".join(sorted(ingest.SUPPORTED)),
         )
@@ -528,6 +670,8 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
         files: list[UploadFile] = [],
         text: str = Form(""),
         title: str = Form(""),
+        weeks: list[str] = Form([]),
+        paste_week: str = Form(""),
         user: User = Depends(current_user),
         db: Session = Depends(get_db),
     ):
@@ -546,6 +690,7 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
             nav = nav_context(db, user, datetime.now(timezone.utc), tz_offset(request), "new")
             return page(
                 request, "new.html", user=user, nav=nav, selected=course.id if course else None, error=error,
+                course_weeks=course_weeks(db, nav),
                 can_generate=config.generation_configured() or generator is not None,
                 accept=",".join(sorted(ingest.SUPPORTED)),
             )
@@ -553,7 +698,7 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
             course = Course(user_id=user.id, name=name)
             db.add(course)
             db.flush()
-        await store_material(db, course, files, text, title, background)
+        await store_material(db, course, files, text, title, background, weeks, paste_week)
         return RedirectResponse(f"/courses/{course.id}", status_code=303)
 
     @app.post("/sources/{source_id}/retry")
@@ -578,23 +723,182 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
         db.commit()
         return RedirectResponse(f"/courses/{course_id}", status_code=303)
 
+    @app.post("/sources/{source_id}/week")
+    def set_source_week(
+        source_id: int, week: str = Form(""), user: User = Depends(current_user), db: Session = Depends(get_db)
+    ):
+        source = own_source(db, user, source_id)
+        source.week = parse_week(week)
+        db.commit()
+        return RedirectResponse(f"/courses/{source.course_id}", status_code=303)
+
+    @app.get("/lectures/{source_id}", response_class=HTMLResponse)
+    def lecture_page(request: Request, source_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+        source = own_source(db, user, source_id)
+        now = datetime.now(timezone.utc)
+        source.opened_at = now
+        db.commit()
+        tzo = tz_offset(request)
+        due, fresh = srs.counts(db, user.id, source.course_id, now, config.NEW_PER_DAY, tzo, source.id)
+        items = list(db.scalars(select(Item).where(Item.source_id == source.id).order_by(Item.id)))
+        return page(
+            request,
+            "lecture.html",
+            user=user,
+            nav=nav_context(db, user, now, tzo, source.course_id),
+            source=source,
+            course=source.course,
+            due=due + fresh,
+            cards=[i for i in items if i.kind == "card"],
+            questions=[i for i in items if i.kind == "question"],
+        )
+
     @app.get("/study", response_class=HTMLResponse)
     def study_page(
         request: Request,
         course: int | None = None,
+        lecture: int | None = None,
         mode: str = "due",
         user: User = Depends(current_user),
         db: Session = Depends(get_db),
     ):
-        selected = own_course(db, user, course) if course is not None else None
+        source = own_source(db, user, lecture) if lecture is not None else None
+        selected = source.course if source else own_course(db, user, course) if course is not None else None
+        now = datetime.now(timezone.utc)
+        if source:
+            source.opened_at = now
+            db.commit()
         return page(
             request,
             "study.html",
             user=user,
+            nav=nav_context(db, user, now, tz_offset(request), selected.id if selected else "review"),
             course=selected,
+            lecture=source,
             mode="practice" if mode == "practice" else "due",
-            back=f"/courses/{selected.id}" if selected else "/",
+            back=f"/lectures/{source.id}" if source else f"/courses/{selected.id}" if selected else "/",
         )
+
+    # ------------------------------------------------------------------ tests
+
+    @app.get("/tests", response_class=HTMLResponse)
+    def tests_page(
+        request: Request,
+        course: int | None = None,
+        week: int | None = None,
+        lecture: int | None = None,
+        user: User = Depends(current_user),
+        db: Session = Depends(get_db),
+    ):
+        source = own_source(db, user, lecture) if lecture is not None else None
+        return page(
+            request, "tests.html",
+            **tests_page_context(db, user, request, lecture=source, pre_course=course, pre_week=week),
+        )
+
+    @app.post("/tests")
+    def create_test(
+        request: Request,
+        scope: list[str] = Form([]),
+        lecture: str = Form(""),
+        which: str = Form("all"),
+        count: int = Form(20),
+        mode: str = Form("tutor"),
+        pace: int = Form(90),
+        user: User = Depends(current_user),
+        db: Session = Depends(get_db),
+    ):
+        pool = question_pool(db, user)
+        source = own_source(db, user, int(lecture)) if lecture.isdigit() else None
+        if source is not None:
+            chosen = [q for q in pool if q["source"] == source.id]
+            label = source.title
+        else:
+            wanted: dict[int, set[int]] = {}
+            for value in scope:
+                course_part, _, week_part = value.partition(":")
+                if course_part.isdigit() and week_part.isdigit():
+                    wanted.setdefault(int(course_part), set()).add(int(week_part))
+            chosen = [q for q in pool if q["week"] in wanted.get(q["course"], ())]
+            parts = []
+            for course_id, weeks in wanted.items():
+                course = own_course(db, user, course_id)
+                every = {q["week"] for q in pool if q["course"] == course_id}
+                named = week_ranges([w for w in weeks if w])
+                parts.append(course.name if weeks >= every or not named else f"{course.name} · {named}")
+            label = ", ".join(parts)
+        if which in ("unseen", "missed"):
+            chosen = [q for q in chosen if q["status"] == which]
+        if not chosen:
+            error = "Pick at least one course or week." if not (scope or source) else "No questions match that yet."
+            return page(request, "tests.html", **tests_page_context(db, user, request, lecture=source, error=error))
+        random.shuffle(chosen)
+        if count > 0:
+            chosen = chosen[: min(count, 200)]
+        mode = "timed" if mode == "timed" else "tutor"
+        test = Test(
+            user_id=user.id,
+            label=(label or "Test")[:200],
+            mode=mode,
+            seconds=len(chosen) * max(30, min(pace, 300)) if mode == "timed" else None,
+            item_ids=[q["id"] for q in chosen],
+            answers={},
+            total=len(chosen),
+        )
+        db.add(test)
+        db.commit()
+        return RedirectResponse(f"/tests/{test.id}", status_code=303)
+
+    @app.get("/tests/{test_id}", response_class=HTMLResponse)
+    def test_page(request: Request, test_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+        test = own_test(db, user, test_id)
+        now = datetime.now(timezone.utc)
+        if test.finished_at is None and test.seconds and now >= test.started_at + timedelta(seconds=test.seconds):
+            finish_test(db, test, now)
+            db.commit()
+        nav = nav_context(db, user, now, tz_offset(request), "tests")
+        if test.finished_at is None:
+            return page(request, "test.html", user=user, nav=nav, test=test)
+        items = {i.id: i for i in db.scalars(select(Item).where(Item.id.in_(test.item_ids)))}
+        rows = []
+        for item_id in test.item_ids:
+            item = items.get(item_id)
+            if item is None:
+                continue
+            chosen = (test.answers or {}).get(str(item_id))
+            rows.append({"item": item, "chosen": chosen, "right": chosen == item.payload["answer"]})
+        taken = test.finished_at - test.started_at
+        return page(
+            request, "result.html", user=user, nav=nav, test=test, rows=rows,
+            percent=round(100 * (test.correct or 0) / test.total) if test.total else 0,
+            missed=sum(1 for r in rows if not r["right"]),
+            minutes=max(1, round(taken.total_seconds() / 60)),
+        )
+
+    @app.post("/tests/{test_id}/redo")
+    def redo_test(test_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+        """A new tutor-mode test from the questions missed or skipped in this one."""
+        test = own_test(db, user, test_id)
+        items = {i.id: i for i in db.scalars(select(Item).where(Item.id.in_(test.item_ids)))}
+        missed = [
+            i for i in test.item_ids
+            if i in items and (test.answers or {}).get(str(i)) != items[i].payload["answer"]
+        ]
+        if test.finished_at is None or not missed:
+            return RedirectResponse(f"/tests/{test.id}", status_code=303)
+        again = Test(
+            user_id=user.id, label=f"Missed from: {test.label}"[:200], mode="tutor", item_ids=missed, answers={},
+            total=len(missed),
+        )
+        db.add(again)
+        db.commit()
+        return RedirectResponse(f"/tests/{again.id}", status_code=303)
+
+    @app.post("/tests/{test_id}/delete")
+    def delete_test(test_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+        db.delete(own_test(db, user, test_id))
+        db.commit()
+        return RedirectResponse("/tests", status_code=303)
 
     # -------------------------------------------------------------------- API
 
@@ -602,11 +906,14 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
     def api_queue(
         request: Request,
         course: int | None = None,
+        lecture: int | None = None,
         mode: str = "due",
         count: int = 10,
         user: User = Depends(current_user),
         db: Session = Depends(get_db),
     ):
+        if lecture is not None:
+            course = own_source(db, user, lecture).course_id
         if course is not None:
             own_course(db, user, course)
         now = datetime.now(timezone.utc)
@@ -622,12 +929,14 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
             random.shuffle(pool)
             items = pool[: max(1, min(count, 50))]
         else:
-            items = srs.build_queue(db, user.id, course, now, config.NEW_PER_DAY, tz_offset(request))
+            items = srs.build_queue(db, user.id, course, now, config.NEW_PER_DAY, tz_offset(request), lecture)
         upcoming = None
         if not items and mode != "practice":
             stmt = select(func.min(Item.due)).join(Course).where(Course.user_id == user.id, Item.state != "new")
             if course is not None:
                 stmt = stmt.where(Item.course_id == course)
+            if lecture is not None:
+                stmt = stmt.where(Item.source_id == lecture)
             nxt = db.scalar(stmt)
             if nxt is not None:
                 # SQLite hands back func.min() of a datetime column as text.
@@ -693,6 +1002,64 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
         db.delete(own_item(db, user, item_id))
         db.commit()
         return {"ok": True}
+
+    @app.get("/api/tests/{test_id}")
+    def api_test(test_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+        test = own_test(db, user, test_id)
+        now = datetime.now(timezone.utc)
+        items = {i.id: i for i in db.scalars(select(Item).where(Item.id.in_(test.item_ids)))}
+        left = None
+        if test.seconds:
+            left = max(0, int((test.started_at + timedelta(seconds=test.seconds) - now).total_seconds()))
+        return {
+            "id": test.id,
+            "mode": test.mode,
+            "finished": test.finished_at is not None,
+            "secondsLeft": left,
+            "answers": test.answers or {},
+            "items": [
+                {"id": i, "topic": items[i].topic, "course": items[i].course.name, "kind": "question",
+                 "payload": items[i].payload}
+                for i in test.item_ids if i in items
+            ],
+        }
+
+    @app.post("/api/tests/{test_id}/answer")
+    def api_test_answer(
+        test_id: int, body: TestAnswer, user: User = Depends(current_user), db: Session = Depends(get_db)
+    ):
+        test = own_test(db, user, test_id)
+        if test.finished_at is not None:
+            raise HTTPException(409, "This test is finished.")
+        if body.item not in test.item_ids:
+            raise HTTPException(404, "That question isn't in this test.")
+        item = own_item(db, user, body.item)
+        key = str(body.item)
+        answers = dict(test.answers or {})
+        if body.choice is None:
+            answers.pop(key, None)
+        else:
+            if not 0 <= body.choice < len(item.payload["choices"]):
+                raise HTTPException(422, "No such option.")
+            if test.mode == "tutor":
+                if key in answers:  # the explanation has been shown; the first answer stands
+                    return {"ok": True}
+                right = body.choice == item.payload["answer"]
+                db.add(
+                    Review(user_id=user.id, item_id=item.id, rating=srs.GOOD if right else srs.AGAIN,
+                           correct=right, practice=True)
+                )
+            answers[key] = body.choice
+        test.answers = answers
+        db.commit()
+        return {"ok": True}
+
+    @app.post("/api/tests/{test_id}/finish")
+    def api_test_finish(test_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+        test = own_test(db, user, test_id)
+        finish_test(db, test, datetime.now(timezone.utc))
+        db.commit()
+        return {"url": f"/tests/{test.id}"}
 
     @app.get("/api/courses/{course_id}/status")
     def api_course_status(course_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
