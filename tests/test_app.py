@@ -386,3 +386,17 @@ def test_exam_dates_are_private(client):
     client.post("/signup", data={"name": "Bo", "email": "bo@example.com", "password": "correct horse"})
     assert "Ada's viva" not in html.unescape(client.get("/").text)
     assert client.post(f"/api/events/{mine['id']}/delete").status_code == 404
+
+
+def test_courses_sort_by_recent_and_by_choice(signed_in):
+    client = signed_in
+    side = lambda: re.findall(r'class="side-link side-course" href="/courses/(\d+)"', client.get("/tests").text)
+    zoo = new_course(client, "Zoology")
+    anat = new_course(client, "Anatomy")
+    assert side()[0] == str(anat)  # newest first until something is opened
+    client.get(f"/courses/{zoo}")
+    assert side()[0] == str(zoo)  # opening a course brings it to the top
+    client.cookies.set("csort", "name")
+    assert side()[0] == str(anat)
+    page = client.get("/").text
+    assert "Recent</p>" not in page and 'id="search"' in page and 'class="top-nav"' in page

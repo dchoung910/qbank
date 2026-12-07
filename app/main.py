@@ -60,6 +60,7 @@ class ReviewIn(BaseModel):
     practice: bool = False  # log only; leave the schedule alone
 
 
+COURSE_SORTS = {"recent": "Recent", "name": "Name", "due": "Most due", "new": "Newest"}
 EVENT_KINDS = {"exam": "Exam", "deadline": "Deadline", "other": "Date"}
 
 
@@ -219,6 +220,20 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
             raise HTTPException(404, "Source not found")
         return source
 
+    def sort_courses(rows: list[dict], request: Request) -> list[dict]:
+        """Courses in the order the student picked: recently used, by name, most due, or newest."""
+        how = request.cookies.get("csort", "recent")
+        if how == "name":
+            return sorted(rows, key=lambda r: r["name"].lower())
+        if how == "due":
+            return sorted(rows, key=lambda r: (-r["due"], -r["recent"]))
+        if how == "new":
+            return sorted(rows, key=lambda r: -r["id"])
+        return sorted(rows, key=lambda r: (-r["recent"], -r["id"]))
+
+    templates.env.globals["sort_courses"] = sort_courses
+    templates.env.globals["COURSE_SORTS"] = COURSE_SORTS
+
     def page(request: Request, template: str, /, **context) -> HTMLResponse:
         return templates.TemplateResponse(request, template, context)
 
@@ -258,6 +273,7 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
             k = per_kind[course.id]
             rows.append(
                 {"id": course.id, "name": course.name, "course": course, "due": due + fresh, "due_only": due,
+                 "recent": int((course.touched_at or course.created_at).timestamp() * 1000),
                  "fresh": fresh, **k, "total": k["card"] + k["question"]}
             )
         due_all, fresh_all = srs.counts(db, user.id, None, now, config.NEW_PER_DAY, tzo)
@@ -272,9 +288,16 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
                 .limit(4)
             )
         )
+        lectures = [
+            {"id": sid, "title": title, "course": name}
+            for sid, title, name in db.execute(
+                select(Source.id, Source.title, Course.name).join(Course)
+                .where(Course.user_id == user.id, Source.status == "ready").order_by(touched.desc()).limit(400)
+            )
+        ]
         return {
             "courses": rows, "due": due_all + fresh_all, "due_only": due_all, "fresh": fresh_all,
-            "active": active, "recent": recent,
+            "active": active, "recent": recent, "lectures": lectures,
         }
 
     def own_test(db: Session, user: User, test_id: int) -> Test:
@@ -635,6 +658,8 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
         db: Session = Depends(get_db),
     ):
         course = own_course(db, user, course_id)
+        course.touched_at = datetime.now(timezone.utc)
+        db.commit()
         now = datetime.now(timezone.utc)
         due, fresh = srs.counts(db, user.id, course.id, now, config.NEW_PER_DAY, tz_offset(request))
         k = kind_counts(db, [course.id])[course.id]
@@ -705,6 +730,7 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
         The week comes from what the student set, else the file name, else the course's latest week.
         """
         created: list[Source] = []
+        course.touched_at = datetime.now(timezone.utc)
         latest_week = db.scalar(select(func.max(Source.week)).where(Source.course_id == course.id))
         weeks = weeks or []
 
@@ -878,6 +904,7 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
         source = own_source(db, user, source_id)
         now = datetime.now(timezone.utc)
         source.opened_at = now
+        source.course.touched_at = now
         db.commit()
         tzo = tz_offset(request)
         due, fresh = srs.counts(db, user.id, source.course_id, now, config.NEW_PER_DAY, tzo, source.id)
@@ -908,6 +935,7 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
         now = datetime.now(timezone.utc)
         if source:
             source.opened_at = now
+            source.course.touched_at = now
             db.commit()
         return page(
             request,

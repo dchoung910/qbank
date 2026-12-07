@@ -129,9 +129,15 @@
 
       {% elif w == "courses" %}
         {% if courses %}
-        <div class="course-grid" id="courses">
-          {% for c in courses %}
-          <a class="glass course-card" href="/courses/{{ c.course.id }}">
+        <label class="sort sort-wide">
+          <span>Sort by</span>
+          <select data-course-sort>
+            {% for key, name in COURSE_SORTS.items() %}<option value="{{ key }}" {% if key == request.cookies.get("csort", "recent") %}selected{% endif %}>{{ name }}</option>{% endfor %}
+          </select>
+        </label>
+        <div class="course-grid" id="courses" data-sortable>
+          {% for c in sort_courses(courses, request) %}
+          <a class="glass course-card" href="/courses/{{ c.course.id }}" data-name="{{ c.name | lower }}" data-recent="{{ c.recent }}" data-due="{{ c.due + c.fresh }}" data-new="{{ c.id }}">
             <div class="course-card-top">
               <h3>{{ c.course.name }}</h3>
               {% if c.due + c.fresh %}<span class="pill-count">{{ c.due + c.fresh }} due</span>{% endif %}

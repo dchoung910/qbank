@@ -1,55 +1,62 @@
-<header class="mobile-bar">
-  <button class="icon-btn" type="button" id="side-open" aria-label="Open menu" aria-controls="side" aria-expanded="false">{{ icon("menu", 22) }}</button>
-  <a class="wordmark" href="/">QBank</a>
-</header>
+{% set mini = request.cookies.get("side") == "mini" %}
+{% set csort = request.cookies.get("csort", "recent") %}
 <div class="side-scrim" id="side-scrim" hidden></div>
-<aside class="side" id="side" aria-label="Main menu">
+<aside class="side{% if mini %} mini{% endif %}" id="side" aria-label="Main menu">
   <div class="side-top">
-    <a class="wordmark" href="/">QBank</a>
+    <a class="wordmark" href="/" aria-label="QBank home"><span class="wm-full">QBank</span><span class="wm-mini" aria-hidden="true">Q</span></a>
+    <button class="icon-btn side-toggle" type="button" id="side-toggle" aria-label="Collapse menu" aria-expanded="{{ 'false' if mini else 'true' }}" aria-controls="side">{{ icon("panel-left", 18) }}</button>
     <button class="icon-btn side-close" type="button" id="side-close" aria-label="Close menu">{{ icon("x", 20) }}</button>
   </div>
 
-  <label class="side-search">
-    <span class="sr-only">Search courses</span>
-    {{ icon("search", 16) }}
-    <input type="search" id="side-search" placeholder="Search courses" autocomplete="off">
-  </label>
-
   <nav class="side-scroll" aria-label="Study and courses">
     <p class="label">The lab</p>
-    <a class="side-link" href="/" {% if nav.active == "home" %}aria-current="page"{% endif %}><span class="name">Home</span></a>
-    <a class="side-link" href="/study" {% if nav.active == "review" %}aria-current="page"{% endif %}><span class="name">Review</span>{% if nav.due %}<span class="n on" title="Due today">{{ nav.due }}</span>{% endif %}</a>
-    <a class="side-link" href="/tests" {% if nav.active == "tests" %}aria-current="page"{% endif %}><span class="name">Tests</span></a>
+    <a class="side-link" href="/" title="Home" {% if nav.active == "home" %}aria-current="page"{% endif %}>{{ icon("house", 18) }}<span class="name">Home</span></a>
+    <a class="side-link" href="/study" title="Review" {% if nav.active == "review" %}aria-current="page"{% endif %}>{{ icon("layers", 18) }}<span class="name">Review</span>{% if nav.due %}<span class="n on" title="Due today">{{ nav.due }}</span>{% endif %}</a>
+    <a class="side-link" href="/tests" title="Tests" {% if nav.active == "tests" %}aria-current="page"{% endif %}>{{ icon("clipboard-list", 18) }}<span class="name">Tests</span></a>
 
     <p class="label">The library</p>
-    <a class="side-link" href="/library" {% if nav.active == "library" %}aria-current="page"{% endif %}><span class="name">Shared by students</span></a>
+    <a class="side-link" href="/library" title="Shared by students" {% if nav.active == "library" %}aria-current="page"{% endif %}>{{ icon("library", 18) }}<span class="name">Shared by students</span></a>
 
-    {% if nav.recent %}
-    <p class="label">Recent</p>
-    {% for s in nav.recent %}
-    <a class="side-link side-recent" href="/lectures/{{ s.id }}" title="{{ s.title }} · {{ s.course.name }}"><span class="name">{{ s.title }}</span>{% if s.week %}<span class="n">W{{ s.week }}</span>{% endif %}</a>
-    {% endfor %}
-    {% endif %}
-
-    <p class="label">Your courses</p>
-    <div id="side-courses">
-      {% for c in nav.courses %}
-      <a class="side-link" href="/courses/{{ c.id }}" data-name="{{ c.name | lower }}" {% if nav.active == c.id %}aria-current="page"{% endif %}>
+    <div class="side-head">
+      <p class="label">Your courses</p>
+      <label class="sort">
+        <span class="sr-only">Sort courses</span>
+        {{ icon("arrow-down-up", 13) }}
+        <select data-course-sort>
+          {% for key, name in COURSE_SORTS.items() %}<option value="{{ key }}" {% if key == csort %}selected{% endif %}>{{ name }}</option>{% endfor %}
+        </select>
+      </label>
+    </div>
+    <div id="side-courses" data-sortable>
+      {% for c in sort_courses(nav.courses, request) %}
+      <a class="side-link side-course" href="/courses/{{ c.id }}" title="{{ c.name }}" data-name="{{ c.name | lower }}" data-recent="{{ c.recent }}" data-due="{{ c.due }}" data-new="{{ c.id }}" {% if nav.active == c.id %}aria-current="page"{% endif %}>
+        <span class="chip" aria-hidden="true">{{ c.name | replace("Sample: ", "") | first | upper }}</span>
         <span class="name">{{ c.name }}</span>
         {% if c.due %}<span class="n on" title="Due today">{{ c.due }}</span>{% else %}<span class="n" title="Cards and questions">{{ c.total }}</span>{% endif %}
       </a>
       {% else %}
       <p class="side-empty">No courses yet.</p>
       {% endfor %}
-      <p class="side-empty" id="side-none" hidden>No course matches.</p>
     </div>
   </nav>
 
   <div class="side-bottom">
-    <a class="btn btn-solid side-new" href="/new" {% if nav.active == "new" %}aria-current="page"{% endif %}>{{ icon("plus", 16) }} New study material</a>
     <div class="side-user">
       <span class="label who">{{ user.name }}</span>
-      <form method="post" action="/logout"><button class="link-btn" type="submit">Sign out</button></form>
+      <form method="post" action="/logout"><button class="link-btn" type="submit" title="Sign out"><span class="so-text">Sign out</span><span class="so-icon">{{ icon("log-out", 18) }}</span></button></form>
     </div>
   </div>
 </aside>
+<header class="top-nav">
+  <button class="icon-btn top-menu" type="button" id="side-open" aria-label="Open menu" aria-controls="side" aria-expanded="false">{{ icon("menu", 22) }}</button>
+  <div class="top-search" id="top-search">
+    <label>
+      <span class="sr-only">Search courses and lectures</span>
+      {{ icon("search", 16) }}
+      <input type="search" id="search" placeholder="Search courses and lectures" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+    </label>
+    <div class="search-results" id="search-results" role="listbox" hidden></div>
+    <script type="application/json" id="search-data">{{ {"courses": nav.courses | map(attribute="name") | list, "ids": nav.courses | map(attribute="id") | list, "lectures": nav.lectures} | tojson }}</script>
+  </div>
+  <a class="btn btn-pill top-new" href="/new" {% if nav.active == "new" %}aria-current="page"{% endif %}>{{ icon("plus", 16) }} <span>New study material</span></a>
+</header>
