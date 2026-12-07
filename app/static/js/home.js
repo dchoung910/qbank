@@ -308,6 +308,20 @@
   const count = document.getElementById("home-drop-count");
   const name = document.getElementById("home-course-name");
   const busy = document.getElementById("home-drop-busy");
+  const pick = document.getElementById("home-course-id");
+  const go = document.getElementById("home-drop-go");
+
+  // "A new course" asks for a name; an existing course needs nothing more.
+  function choose() {
+    const fresh = !pick.value;
+    name.hidden = !fresh;
+    name.required = fresh;
+    go.textContent = fresh ? "Make course" : "Add to course";
+  }
+  pick.addEventListener("change", () => {
+    choose();
+    if (!pick.value) name.focus();
+  });
 
   // A sensible first guess at the course name, from the first file's name.
   function guess(file) {
@@ -325,8 +339,8 @@
     list.textContent = "";
     files.forEach((f) => { const li = document.createElement("li"); li.textContent = f.name; list.appendChild(li); });
     if (!name.value) name.value = guess(files[0]);
-    name.focus();
-    name.select();
+    choose();
+    if (!pick.value) { name.focus(); name.select(); }
   }
   zone.addEventListener("click", (e) => {
     if (zone.classList.contains("ready") || e.target.closest("a")) return;
@@ -349,6 +363,7 @@
   document.getElementById("home-drop-cancel").addEventListener("click", () => {
     input.value = "";
     name.value = "";
+    pick.value = "";
     show();
   });
   zone.addEventListener("submit", () => { busy.hidden = false; });

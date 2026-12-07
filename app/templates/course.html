@@ -6,26 +6,83 @@
 
 <main class="course" data-course="{{ course.id }}" data-processing="{{ 'true' if processing else 'false' }}">
   <section class="course-head rise">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span class="sep" aria-hidden="true">/</span> <h1>{{ course.name }}</h1></nav>
-    <div class="hero-actions">
+    <div class="course-bar">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span class="sep" aria-hidden="true">/</span> <h1>{{ course.name }}</h1></nav>
+      <div class="course-tools">
+        {% if origin %}
+        <span class="tool-note" title="Edit it freely; the original isn't changed.">{{ icon("book-open", 14) }} Copied from {% if origin.id %}<a href="/library/{{ origin.id }}">the library</a>{% else %}the library{% endif %}</span>
+        {% elif not course.is_sample and course.sources | selectattr("status", "equalto", "ready") | list %}
+        <details class="pop">
+          {% if course.shared_at %}
+          <summary class="tool-btn on">{{ icon("book-open", 15) }} Shared · {{ copies }} {{ "copy" if copies == 1 else "copies" }}</summary>
+          <div class="pop-panel">
+            <h2>Shared with other students</h2>
+            <p class="meta">They see the outline, cards and questions, not your files. Copies they already took stay with them.</p>
+            <div class="pop-actions">
+              <a class="btn btn-ghost btn-sm" href="/library/{{ course.id }}">See its library page</a>
+              <form method="post" action="/courses/{{ course.id }}/unshare"><button class="link-btn" type="submit">Stop sharing</button></form>
+            </div>
+          </div>
+          {% else %}
+          <summary class="tool-btn">{{ icon("book-open", 15) }} Share</summary>
+          <form class="pop-panel" method="post" action="/courses/{{ course.id }}/share">
+            <h2>Share to the library</h2>
+            <p class="meta">Other students get their own copy of the outline, cards and questions. Your files and your progress stay private.</p>
+            <input name="description" maxlength="600" placeholder="One line about it, e.g. Year 1 MSK block" aria-label="Description" autocomplete="off">
+            <div class="pop-actions"><button class="btn btn-pill btn-sm" type="submit">Share course</button></div>
+          </form>
+          {% endif %}
+        </details>
+        {% endif %}
+        <details class="pop">
+          <summary class="icon-btn" aria-label="Rename course" title="Rename">{{ icon("pencil", 16) }}</summary>
+          <form class="pop-panel" method="post" action="/courses/{{ course.id }}/rename">
+            <label class="label" for="rename">Course name</label>
+            <input id="rename" name="name" value="{{ course.name }}" maxlength="120" required>
+            <div class="pop-actions"><button class="btn btn-pill btn-sm" type="submit">Rename</button></div>
+          </form>
+        </details>
+        <form method="post" action="/courses/{{ course.id }}/delete" data-confirm="Delete “{{ course.name }}” with all its cards, questions and progress? This can't be undone.">
+          <button class="icon-btn" type="submit" aria-label="Delete course" title="Delete course">{{ icon("trash-2", 16) }}</button>
+        </form>
+      </div>
+    </div>
+    <div class="course-actions">
       {% if due + fresh %}
         <a class="btn btn-pill btn-lg" href="/study?course={{ course.id }}">Study now · {{ due + fresh }} {{ icon("arrow-right") }}</a>
       {% elif n_cards + n_questions %}
-        <span class="chip-quiet">{{ icon("check", 16) }} Caught up for today</span>
+        <span class="state state-ok">{{ icon("check", 14) }} Caught up for today</span>
       {% endif %}
       {% if n_questions %}
         <a class="btn btn-ghost" href="/tests?course={{ course.id }}">{{ icon("clipboard-list", 16) }} Build a test</a>
       {% endif %}
+      {% if course.sources and tab != "material" %}
+        <button class="btn btn-ghost" type="button" id="add-lecture">{{ icon("plus", 16) }} Add material</button>
+      {% endif %}
+      {% if n_cards + n_questions %}
+      <div class="course-progress">
+        <div class="bar" role="img" aria-label="{{ learned }} of {{ n_cards + n_questions }} learned"><i style="width:{{ (100 * learned / (n_cards + n_questions)) | round | int }}%"></i></div>
+        <span><b>{{ learned }}</b> of {{ n_cards + n_questions }} learned</span>
+      </div>
+      {% endif %}
     </div>
   </section>
 
-  <form class="drop rise rise-2{% if not course.sources %} drop-big{% endif %}" id="drop" method="post" action="/courses/{{ course.id }}/sources" enctype="multipart/form-data">
+
+  <nav class="tabs" aria-label="Course sections">
+    <a href="?tab=material" {% if tab == "material" %}aria-current="page"{% endif %}>Lectures <span>{{ course.sources | length }}</span></a>
+    <a href="?tab=outline" {% if tab == "outline" %}aria-current="page"{% endif %}>Outline</a>
+    <a href="?tab=cards" {% if tab == "cards" %}aria-current="page"{% endif %}>Cards <span>{{ n_cards }}</span></a>
+    <a href="?tab=questions" {% if tab == "questions" %}aria-current="page"{% endif %}>Questions <span>{{ n_questions }}</span></a>
+  </nav>
+
+  <form class="drop{% if not course.sources %} drop-big{% else %} drop-slim{% endif %}" id="drop"{% if tab != "material" and course.sources %} hidden{% endif %} method="post" action="/courses/{{ course.id }}/sources" enctype="multipart/form-data">
     <input type="file" id="file-input" name="files" multiple accept="{{ accept }}" hidden>
     <div class="drop-main" id="drop-main">
       <span class="drop-icon">{{ icon("upload", 22) }}</span>
       <div>
-        <h2>Drop a lecture, your notes or a chapter here</h2>
-        <p>PDF, PowerPoint, Word or text. You'll get an outline, flashcards and board-style questions.</p>
+        <h2>{% if course.sources %}Add material{% else %}Drop study material here{% endif %}</h2>
+        <p>{% if course.sources %}Drop a PDF, PowerPoint, Word or text file here.{% else %}Lectures, notes or chapters, as PDF, PowerPoint, Word or text. You'll get an outline, flashcards and board-style questions.{% endif %}</p>
       </div>
       <div class="drop-actions">
         <button class="btn btn-pill" type="button" id="choose-files">Choose files</button>
@@ -44,13 +101,6 @@
     <p class="drop-note">{{ icon("triangle-alert", 16) }} <span>Generation isn't connected yet. Add a Claude API key (<code>ANTHROPIC_API_KEY</code>) to turn material into cards and questions.</span></p>
     {% endif %}
   </form>
-
-  <nav class="tabs" aria-label="Course sections">
-    <a href="?tab=material" {% if tab == "material" %}aria-current="page"{% endif %}>Lectures <span>{{ course.sources | length }}</span></a>
-    <a href="?tab=outline" {% if tab == "outline" %}aria-current="page"{% endif %}>Outline</a>
-    <a href="?tab=cards" {% if tab == "cards" %}aria-current="page"{% endif %}>Cards <span>{{ n_cards }}</span></a>
-    <a href="?tab=questions" {% if tab == "questions" %}aria-current="page"{% endif %}>Questions <span>{{ n_questions }}</span></a>
-  </nav>
 
   {% if tab == "material" %}
   <section class="sources" aria-label="Material">
@@ -93,7 +143,7 @@
     </article>
     {% endfor %}
     {% else %}
-    <p class="empty">Nothing here yet. Drop in your first lecture above.</p>
+    <p class="empty">Nothing here yet. Drop in your first material above.</p>
     {% endfor %}
   </section>
 
@@ -134,44 +184,6 @@
   </section>
   {% endif %}
 
-  {% if origin %}
-  <p class="share-note">{{ icon("book-open", 16) }} Your own copy from the library{% if origin.name %}: {% if origin.id %}<a href="/library/{{ origin.id }}">{{ origin.name }}</a>{% else %}{{ origin.name }}{% endif %}, shared by {{ origin.by }}{% endif %}. Edit it freely; the original isn't changed.</p>
-  {% elif not course.is_sample and course.sources | selectattr("status", "equalto", "ready") | list %}
-  <section class="glass share" aria-labelledby="share-h">
-    {% if course.shared_at %}
-    <div>
-      <p class="label">In the library</p>
-      <h2 id="share-h">Shared with other students</h2>
-      <p class="meta">{{ copies }} {{ "student has" if copies == 1 else "students have" }} taken a copy. They see the outline, cards and questions, not your files. Copies they already took stay with them.</p>
-    </div>
-    <div class="share-actions">
-      <a class="btn btn-ghost btn-sm" href="/library/{{ course.id }}">See its library page</a>
-      <form method="post" action="/courses/{{ course.id }}/unshare"><button class="link-btn" type="submit">Stop sharing</button></form>
-    </div>
-    {% else %}
-    <form method="post" action="/courses/{{ course.id }}/share" class="share-form">
-      <div>
-        <p class="label">The library</p>
-        <h2 id="share-h">Share this course with other students</h2>
-        <p class="meta">They get their own copy of the outline, cards and questions. Your files and notes stay private, and so does your progress.</p>
-      </div>
-      <input name="description" maxlength="600" placeholder="One line about it, e.g. Year 1 MSK block, weeks 1–6" aria-label="Description" autocomplete="off">
-      <button class="btn btn-pill" type="submit">{{ icon("book-open", 16) }} Share to the library</button>
-    </form>
-    {% endif %}
-  </section>
-  {% endif %}
-
-  <footer class="course-foot">
-    <form method="post" action="/courses/{{ course.id }}/rename" class="rename">
-      <label class="label" for="rename">Name</label>
-      <input id="rename" name="name" value="{{ course.name }}" maxlength="120" required>
-      <button class="btn btn-ghost btn-sm" type="submit">Rename</button>
-    </form>
-    <form method="post" action="/courses/{{ course.id }}/delete" data-confirm="Delete “{{ course.name }}” with all its cards, questions and progress? This can't be undone.">
-      <button class="link-btn danger" type="submit">Delete course</button>
-    </form>
-  </footer>
 </main>
 {% endblock %}
 {% block scripts %}<script src="/static/js/nav.js" defer></script><script src="/static/js/edit.js" defer></script><script src="/static/js/items.js" defer></script><script src="/static/js/course.js" defer></script>{% endblock %}

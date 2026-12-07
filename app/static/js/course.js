@@ -18,6 +18,23 @@
   }
 
   document.getElementById("choose-files").addEventListener("click", () => input.click());
+  const add = document.getElementById("add-lecture");
+  if (add) add.addEventListener("click", () => input.click());
+
+  // Header popovers (share, rename): one open at a time; click outside or Escape closes.
+  const pops = Array.from(document.querySelectorAll("details.pop"));
+  pops.forEach((pop) => pop.addEventListener("toggle", () => {
+    if (!pop.open) return;
+    pops.forEach((other) => { if (other !== pop) other.open = false; });
+    const field = pop.querySelector("input");
+    if (field) { field.focus(); field.select(); }
+  }));
+  document.addEventListener("click", (e) => {
+    pops.forEach((pop) => { if (pop.open && !pop.contains(e.target)) pop.open = false; });
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") pops.forEach((pop) => { pop.open = false; });
+  });
   input.addEventListener("change", () => {
     if (input.files.length) {
       sending(input.files.length);

@@ -23,9 +23,9 @@
         <p class="hero-note" id="next-event" hidden></p>
       </div>
     {% else %}
-      <p class="lead">Drop in a lecture and your first cards and questions will be ready in a few minutes.</p>
+      <p class="lead">Drop in your study material and your first cards and questions will be ready in a few minutes.</p>
       <div class="hero-actions">
-        <a class="btn btn-pill btn-lg" href="/new">Add your first lecture {{ icon("arrow-right") }}</a>
+        <a class="btn btn-pill btn-lg" href="/new">Add your first material {{ icon("arrow-right") }}</a>
       </div>
     {% endif %}
     </div>
@@ -41,8 +41,8 @@
     <input type="file" id="home-files" name="files" multiple accept="{{ accept }}" hidden>
     <div class="home-drop-empty" id="home-drop-empty">
       <span class="drop-icon">{{ icon("upload", 26) }}</span>
-      <h2>Drop a lecture here to start a new course</h2>
-      <p>PDF, PowerPoint, Word or text, as many files as you like. You'll get an outline, flashcards and board-style questions.</p>
+      <h2>Drop study material here</h2>
+      <p>Lectures, notes or chapters, as PDF, PowerPoint, Word or text. Start a new course or add to one you have, and you'll get an outline, flashcards and board-style questions.</p>
       <div class="drop-actions">
         <button class="btn btn-pill" type="button" id="home-choose">Choose files</button>
         <a class="text-link" href="/new">or paste text</a>
@@ -52,13 +52,18 @@
       <p class="label" id="home-drop-count"></p>
       <ul id="home-drop-list"></ul>
       <div class="home-drop-name">
-        <label class="label" for="home-course-name">Course name</label>
-        <input id="home-course-name" name="course_name" maxlength="120" autocomplete="off" placeholder="e.g. Musculoskeletal" required>
+        <label class="label" for="home-course-id">Add to</label>
+        <div class="home-drop-pick">
+          <select id="home-course-id" name="course_id" aria-label="Course">
+            <option value="" selected>A new course…</option>
+            {% for c in nav.courses %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+          </select>
+          <input id="home-course-name" name="course_name" maxlength="120" autocomplete="off" placeholder="Course name, e.g. Musculoskeletal" aria-label="New course name" required>
+        </div>
       </div>
       <div class="drop-actions">
-        <button class="btn btn-pill btn-lg" type="submit">{{ icon("sparkles", 18) }} Make course</button>
+        <button class="btn btn-pill btn-lg" type="submit">{{ icon("sparkles", 18) }} <span id="home-drop-go">Make course</span></button>
         <button class="text-link" type="button" id="home-drop-cancel">Cancel</button>
-        <a class="text-link" href="/new">Add to an existing course instead</a>
       </div>
     </div>
     <p class="drop-busy" id="home-drop-busy" hidden>{{ icon("loader-circle", 18) }} <span>Uploading…</span></p>
@@ -166,7 +171,7 @@
           <a class="course-add" href="/new">{{ icon("plus") }}<span>Add a course</span></a>
         </div>
         {% else %}
-        <p class="widget-empty">No courses yet. <a href="/new">Add your first lecture</a>.</p>
+        <p class="widget-empty">No courses yet. <a href="/new">Add your first material</a>.</p>
         {% endif %}
 
       {% elif w == "progress" %}

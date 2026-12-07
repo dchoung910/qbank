@@ -178,7 +178,7 @@ def test_generation_failure_is_shown_and_can_be_retried(tmp_path):
 
 def test_new_material_creates_the_course_in_one_step(signed_in):
     client = signed_in
-    assert "Drop a lecture" in client.get("/new").text
+    assert "Drop study material" in client.get("/new").text
     r = client.post("/new", data={"course_name": "Renal", "text": NOTES}, follow_redirects=False)
     cid = course_id(r)
     assert "Renal" in client.get(f"/courses/{cid}").text
@@ -319,7 +319,7 @@ def test_library_share_copy_and_privacy(client):
     r = c.post("/library/2/copy", follow_redirects=False)
     mine = r.headers["location"]
     page = html.unescape(c.get(mine).text)
-    assert "4 cards · 1 question" in page and "Your own copy from the library" in page and "Week 3" in page
+    assert "4 cards · 1 question" in page and "Copied from" in page and "Week 3" in page
     assert c.post("/library/2/copy", follow_redirects=False).headers["location"] == mine  # only one copy
     assert len(c.get("/api/queue?course=" + mine.rsplit("/", 1)[1]).json()["items"]) == 5
     c.post(mine + "/share")  # copies can't be re-shared
@@ -327,7 +327,7 @@ def test_library_share_copy_and_privacy(client):
     c.post("/logout")
 
     c.post("/login", data={"email": "maya@example.com", "password": "correct horse"})
-    assert "1 student has taken a copy" in c.get("/courses/2").text
+    assert "Shared · 1 copy" in c.get("/courses/2").text
     c.post("/courses/2/unshare")
     c.post("/logout")
     c.post("/login", data={"email": "omar@example.com", "password": "correct horse"})
@@ -432,7 +432,7 @@ def test_quick_tests_and_history(signed_in):
 def test_home_drop_zone_starts_a_course(signed_in):
     c = signed_in
     page = html.unescape(c.get("/").text)
-    assert "Drop a lecture here to start a new course" in page and 'action="/new"' in page
+    assert "Drop study material here" in page and 'name="course_id"' in page and 'action="/new"' in page
     r = c.post("/new", data={"course_name": "Histology"}, files={"files": ("epithelium.txt", b"Simple squamous epithelium lines the alveoli. " * 30)},
                follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"].startswith("/courses/")

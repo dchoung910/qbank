@@ -25,7 +25,7 @@
   --world:#0d0d0c; --main:#161614; --main-ink:#f6ecc9; --paper:#f6ecc9;
   --coral:#ec7650; --sun:#f7c93e; --sage:#a9cf9c; --sky:#9dbdf0; --dim:#a39c88;
   --bg:#f6ecc9; --card:#f6ecc9; --ink:#161614; --muted:#5d5747; --faint:#8b846f;
-  --line:#dfd3a8; --soft:#ece0b6; --h-em:#ec7650;
+  --line:#dfd3a8; --soft:#ece0b6; --h-em:#9dbdf0; --sky-deep:#3f6fc6;
   --ok:#1f7148; --ok-bg:#dcebc4; --warn:#8f5700; --bad:#b8352a; --bad-bg:#f8dccb;
   --glass:rgba(255,255,255,.07); --glass-2:rgba(255,255,255,.12); --glass-line:rgba(255,255,255,.16);
   --serif:"Neue Regrade","Instrument Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
@@ -68,7 +68,7 @@ strong,b{font-weight:600}
 /* The laboratory: a lit room at night. A faint drafting grid, light falling from above, dark at the edges. */
 body.world{color:var(--paper);min-height:100vh;color-scheme:dark;background-color:var(--world);
   background-image:
-    radial-gradient(1100px 620px at 74% -8%,rgba(236,118,80,.13),transparent 62%),
+    radial-gradient(1100px 620px at 74% -8%,rgba(157,189,240,.13),transparent 62%),
     radial-gradient(circle,rgba(246,236,201,.13) 1px,transparent 1.4px),
     radial-gradient(ellipse at 50% 35%,#171715 0%,#0d0d0c 62%,#060606 100%);
   background-size:auto,16px 16px,auto;background-attachment:fixed}
@@ -220,7 +220,7 @@ dialog.edit .label{color:#5d5747}
 .edit-field{display:flex;flex-direction:column;gap:6px}
 dialog.edit input:not([type=radio]),dialog.edit textarea{width:100%;background:var(--paper);color:#161614;border:1px solid #dfd3a8;border-radius:8px;
   padding:10px 12px;font:400 15px/1.5 var(--sans);resize:vertical}
-dialog.edit input:not([type=radio]):focus,dialog.edit textarea:focus{outline:2px solid var(--coral);outline-offset:-1px;border-color:#161614;background:var(--paper)}
+dialog.edit input:not([type=radio]):focus,dialog.edit textarea:focus{outline:2px solid var(--sky-deep);outline-offset:-1px;border-color:#161614;background:var(--paper)}
 dialog.edit input::placeholder,dialog.edit textarea::placeholder{color:#8b846f}
 dialog.edit fieldset{border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:var(--s3)}
 dialog.edit legend{padding:0;margin-bottom:var(--s2)}
@@ -354,7 +354,7 @@ a.course-card:hover{background:var(--glass-2);border-color:rgba(255,255,255,.3)}
 .outline h3{font-size:19px;letter-spacing:-.015em;margin:var(--s6) 0 var(--s3)}
 .outline ul{padding-left:18px;display:flex;flex-direction:column;gap:6px}
 .outline li{line-height:1.5}
-.outline li::marker{color:var(--coral)}
+.outline li::marker{color:var(--sky-deep)}
 .row{display:flex;justify-content:space-between;align-items:start;gap:var(--s5);padding:var(--s4) 0;border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:0}
 .row-main{min-width:0;display:flex;flex-direction:column;gap:var(--s1)}
@@ -573,7 +573,7 @@ kbd{font:600 11px/1 var(--sans);border:1px solid color-mix(in srgb,currentColor 
 .test-stats .big{font:500 40px/1 var(--serif);letter-spacing:-.03em;margin:var(--s2) 0 var(--s1)}
 .trend{display:flex;align-items:flex-end;gap:4px;height:44px;margin:var(--s2) 0 var(--s1)}
 .trend i{flex:1;max-width:16px;min-height:3px;border-radius:2px 2px 0 0;background:var(--paper)}
-.trend i:last-child{background:var(--coral)}
+.trend i:last-child{background:var(--sky)}
 .test-row .source-actions{gap:var(--s3)}
 .scope{display:flex;flex-direction:column;gap:var(--s3)}
 .scope-course{display:flex;flex-direction:column;gap:var(--s3)}
@@ -629,7 +629,7 @@ body.widget-open{overflow:hidden}
 .widget-body{display:flex;flex-direction:column;gap:var(--s4);min-width:0;flex:1}
 .widget-empty{color:var(--dim);font-size:14px;line-height:1.5}
 .widget-empty a{color:var(--paper)}
-.widget-more{display:inline-flex;align-items:center;gap:var(--s2);margin-top:auto;font:600 13px/1 var(--sans);text-decoration:none;color:var(--coral)}
+.widget-more{display:inline-flex;align-items:center;gap:var(--s2);margin-top:auto;font:600 13px/1 var(--sans);text-decoration:none;color:var(--sky)}
 .widget-more:hover{text-decoration:underline;text-underline-offset:4px}
 
 .edit-bar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3) var(--s5);padding:var(--s4) var(--s5);margin-bottom:var(--s3);font-size:14px}
@@ -727,7 +727,7 @@ body.widget-open{overflow:hidden}
 .milestone .bar i{background:var(--sun)}
 .nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s5) var(--s4)}
 .nums .big{font:500 36px/1 var(--serif);letter-spacing:-.03em;margin:var(--s2) 0 var(--s1)}
-.nums .big small{font:400 14px/1 var(--sans);letter-spacing:0;color:var(--coral)}
+.nums .big small{font:400 14px/1 var(--sans);letter-spacing:0;color:var(--sky)}
 .nums .sub{font-size:13px;color:rgba(255,255,255,.7)}
 .nums .up{color:var(--sage);font-weight:600}
 @container (min-width:520px){
@@ -890,3 +890,45 @@ body.widget-open{overflow:hidden}
 .home-drop-name{display:flex;flex-direction:column;gap:var(--s2);max-width:460px}
 .home-drop .drop-note,.home-drop .drop-busy{justify-content:center}
 .home-drop.ready .drop-note{justify-content:flex-start}
+
+/* Course page: breadcrumb with small tools on the right, actions, tabs, then content. */
+.course-bar{display:flex;align-items:center;justify-content:space-between;gap:var(--s4);flex-wrap:wrap}
+.course-tools{display:flex;align-items:center;gap:var(--s2)}
+.course-tools .icon-btn{color:rgba(255,255,255,.7)}
+.tool-btn{display:inline-flex;align-items:center;gap:6px;font:600 13px/1 var(--sans);padding:8px 11px;border-radius:8px;border:1px solid rgba(246,236,201,.22);color:var(--paper);cursor:pointer}
+.tool-btn:hover{border-color:rgba(246,236,201,.55)}
+.tool-btn.on{color:var(--sage);border-color:color-mix(in srgb,var(--sage) 45%,transparent)}
+.tool-note{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:rgba(255,255,255,.6)}
+.tool-note a{color:var(--paper)}
+.pop{position:relative}
+.pop summary{list-style:none}
+.pop summary::-webkit-details-marker{display:none}
+.pop-panel{position:absolute;right:0;top:calc(100% + 8px);z-index:30;width:min(340px,calc(100vw - 32px));display:flex;flex-direction:column;gap:var(--s3);
+  padding:var(--s4);border-radius:10px;background:#242422;border:1px solid rgba(246,236,201,.2);box-shadow:0 18px 40px rgba(0,0,0,.5)}
+.pop-panel h2{font-size:18px}
+.pop-panel .meta{font-size:13px;line-height:1.45}
+.pop-actions{display:flex;align-items:center;gap:var(--s4)}
+.course-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3);margin-top:var(--s2)}
+.course-progress{margin-left:auto;display:flex;align-items:center;gap:var(--s3);font-size:13px;color:rgba(255,255,255,.65)}
+.course-progress .bar{width:140px}
+.course-progress b{color:var(--paper)}
+main.course .tabs{margin:var(--s3) 0 var(--s5)}
+.drop-slim{padding:var(--s4) var(--s5);margin-bottom:var(--s5)}
+.drop-slim .drop-icon{width:40px;height:40px}
+.drop-slim h2{font-size:18px}
+.drop[hidden]{display:none}
+@media (max-width:700px){.course-progress{margin-left:0;width:100%}.course-progress .bar{flex:1}}
+.home-drop-name{max-width:none}
+.home-drop-pick{display:flex;flex-wrap:wrap;gap:var(--s3)}
+.home-drop-pick select{flex:0 1 260px}
+.home-drop-pick input{flex:1 1 260px;max-width:460px}
+.home-drop-pick input[hidden]{display:none}
+
+/* Blue is the accent: headline highlights, main buttons, the glow and what is due.
+   Coral is kept only for what was missed. */
+.world .btn-pill.btn-lg{background:var(--sky)}
+.side-link .n.on{background:var(--sky)}
+.state-due{background:var(--sky);border-color:var(--sky)}
+.cal-day i,.k-due{background:var(--sky)}
+.cal-rows .when a{color:var(--sky)}
+.study-progress i,.sec i{background:var(--sky)}
