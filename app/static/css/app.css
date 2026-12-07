@@ -577,14 +577,6 @@ body.widget-open{overflow:hidden}
 .tray-none{color:var(--dim)}
 
 /* up next: the one loud card */
-.w-next{background:var(--sun);color:var(--ink);border-color:transparent}
-.w-next .widget-head h2{font-weight:600}
-.w-next .icon-btn:hover{background:rgba(22,22,20,.12)}
-.next-time{display:inline-flex;align-self:flex-start;align-items:center;gap:6px;font:600 13px/1 var(--sans);background:var(--paper);border-radius:999px;padding:7px 11px}
-.w-next h3{font-size:clamp(24px,9cqi,34px);font-weight:500;line-height:1.08;letter-spacing:-.02em}
-.next-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3) var(--s4);margin-top:auto}
-.btn-dark{background:var(--ink);color:var(--paper);border-radius:999px;padding:10px 16px}
-.next-link{font:500 13px/1.3 var(--sans);color:var(--ink);text-underline-offset:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 
 /* calendar */
 .cal{display:grid;gap:var(--s4)}
@@ -622,11 +614,14 @@ body.widget-open{overflow:hidden}
 .cal-add:focus-within .cal-add-day{display:block}
 .cal-legend .d.event{background:var(--sun)}
 .cal-ahead li.is-event b{color:var(--sun)}
-.next-event{order:2;margin-top:auto;font:500 14px/1.35 var(--sans);border-top:1px solid rgba(22,22,20,.2);padding-top:var(--s3)}
-.next-event:not([hidden]) ~ .next-actions{order:3;margin-top:0}
-.widget.open.w-next h3{font-size:clamp(34px,5vw,60px)}
-.widget.open .next-event{font-size:18px}
-.next-event b{font-weight:700}
+.hero-notes{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:var(--s2)}
+.hero-notes li{display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:8px 14px;border-radius:999px;border:1px solid rgba(246,236,201,.2);font:500 14px/1.2 var(--sans);color:rgba(255,255,255,.8)}
+.hero-notes li[hidden]{display:none}
+.hero-notes li b{color:var(--paper);font-weight:600}
+.hero-notes li a{color:var(--paper);text-underline-offset:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hero-notes #next-event{background:var(--sun);border-color:var(--sun);color:var(--ink)}
+.hero-notes #next-event b{color:var(--ink);font-weight:700}
+.hero-notes:not(:has(li:not([hidden]))){display:none}
 .cal-legend,.cal-ahead{display:none}
 .cal-legend{list-style:none;padding:0;gap:var(--s2) var(--s4);flex-wrap:wrap;font-size:13px;color:var(--dim)}
 .cal-legend li{display:flex;align-items:center;gap:var(--s2)}

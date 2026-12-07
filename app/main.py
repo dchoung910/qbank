@@ -100,7 +100,6 @@ def week_ranges(weeks: list[int]) -> str:
 
 # Home page widgets, in their default order. "wide" ones span two columns to begin with.
 WIDGETS = {
-    "next": "Up next",
     "calendar": "Calendar",
     "numbers": "Today's numbers",
     "courses": "Your courses",
@@ -109,7 +108,7 @@ WIDGETS = {
     "tests": "Recent tests",
     "library": "New in the library",
 }
-WIDE_BY_DEFAULT = ["calendar"]
+WIDE_BY_DEFAULT = ["calendar", "courses"]
 
 
 class HomeLayout(BaseModel):
