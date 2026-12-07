@@ -295,3 +295,41 @@ def test_tests_are_private(client):
     client.post("/signup", data={"name": "B", "email": "b@example.com", "password": "correct horse"})
     assert client.get(url).status_code == 404
     assert client.get("/api" + url).status_code == 404
+
+
+def test_library_share_copy_and_privacy(client):
+    c = client
+    c.post("/signup", data={"name": "Maya", "email": "maya@example.com", "password": "correct horse"})
+    c.post("/courses", data={"name": "Renal block"})
+    c.post("/courses/2/sources", data={"title": "Week 3 nephron", "text": LONG})
+    main = lambda url: html.unescape(c.get(url).text).split("<main")[1]
+    assert "Renal block" not in main("/library")
+    c.post("/courses/1/share")  # the sample course can't be shared
+    c.post("/courses/2/share", data={"description": "Year 1 renal"})
+    assert "Shared with other students" in c.get("/courses/2").text
+    c.post("/logout")
+
+    c.post("/signup", data={"name": "Omar", "email": "omar@example.com", "password": "correct horse"})
+    shelf = main("/library")
+    assert "Renal block" in shelf and "Shared by Maya" in shelf and "Sample: Gluteal" not in shelf
+    assert "Renal block" in main("/library?q=renal") and "Renal block" not in main("/library?q=cardio")
+    detail = c.get("/library/2").text
+    assert "Week 3 nephron" in detail and "superior gluteal nerve supplies" not in detail  # no source text
+    assert c.get("/courses/2").status_code == 404  # the original stays private
+    r = c.post("/library/2/copy", follow_redirects=False)
+    mine = r.headers["location"]
+    page = html.unescape(c.get(mine).text)
+    assert "4 cards · 1 question" in page and "Your own copy from the library" in page and "Week 3" in page
+    assert c.post("/library/2/copy", follow_redirects=False).headers["location"] == mine  # only one copy
+    assert len(c.get("/api/queue?course=" + mine.rsplit("/", 1)[1]).json()["items"]) == 5
+    c.post(mine + "/share")  # copies can't be re-shared
+    assert main("/library").count("Shared by") == 1
+    c.post("/logout")
+
+    c.post("/login", data={"email": "maya@example.com", "password": "correct horse"})
+    assert "1 student has taken a copy" in c.get("/courses/2").text
+    c.post("/courses/2/unshare")
+    c.post("/logout")
+    c.post("/login", data={"email": "omar@example.com", "password": "correct horse"})
+    assert c.get("/library/2").status_code == 404
+    assert c.get(mine).status_code == 200  # a copy already taken is kept

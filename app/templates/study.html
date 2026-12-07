@@ -10,7 +10,7 @@
   <header class="study-head">
     <div>
       <p class="label">
-        <a href="/">Home</a>{% if course %} / <a href="/courses/{{ course.id }}">{{ course.name }}</a>{% endif %}{% if lecture %} / <a href="/lectures/{{ lecture.id }}">{{ lecture.title }}</a>{% endif %}
+        <a href="/">The lab</a>{% if course %} / <a href="/courses/{{ course.id }}">{{ course.name }}</a>{% endif %}{% if lecture %} / <a href="/lectures/{{ lecture.id }}">{{ lecture.title }}</a>{% endif %}
       </p>
       <h1>{{ "Practice" if mode == "practice" else "Today's review" }}</h1>
     </div>

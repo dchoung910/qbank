@@ -58,6 +58,8 @@ SHIM = r"""
     if (path.indexOf("/courses/") === 0) return "course-" + (tab || "material") + ".html";
     if (path === "/study") return "study.html";
     if (path === "/tests") return "tests.html";
+    if (path === "/library") return "library.html";
+    if (path.indexOf("/library/") === 0) return "library-course.html";
     if (/^\/tests\/\d+$/.test(path)) return "result.html";
     if (path.indexOf("/lectures/") === 0) return "lecture.html";
     return null;
@@ -84,6 +86,7 @@ SHIM = r"""
     if (action === "/logout") return go("login.html");
     if (action === "/login" || action === "/signup") return go("home.html");
     if (action === "/tests" || /\/redo$/.test(action)) return go("test.html");
+    if (action === "/library") return go("library.html");
     toast(SAVED);
     var busy = document.getElementById("drop-busy");
     if (busy && !busy.hidden) setTimeout(function () { location.reload(); }, 1600);
@@ -180,6 +183,8 @@ SHELL = """<!DOCTYPE html>
     <button type="button" data-view="test">Tutor test</button>
     <button type="button" data-view="test-timed">Timed test</button>
     <button type="button" data-view="result">Result</button>
+    <button type="button" data-view="library">Library</button>
+    <button type="button" data-view="library-course">Shared course</button>
     <button type="button" data-view="login">Sign in</button>
   </nav>
 </div>
@@ -239,12 +244,20 @@ def main(out: Path) -> None:
     css = out / "static" / "css" / "app.css"
     css.write_text(css.read_text().replace('url("/static/fonts/', 'url("../fonts/'))
 
-    app = create_app(f"sqlite:///{Path(os.environ['QBANK_DATA_DIR']) / 'preview.db'}")
+    db_url = f"sqlite:///{Path(os.environ['QBANK_DATA_DIR']) / 'preview.db'}"
+    app = create_app(db_url)
     views: dict[str, str] = {}
     with TestClient(app) as client:
         views["login"] = localise(client.get("/login").text, "/login")
         views["signup"] = localise(client.get("/signup").text, "/signup")
         client.post("/signup", data={"name": "Sabo", "email": "sabo@example.com", "password": "preview-only"})
+        # The built-in sample can't be shared; unmark it here so the share panel shows in the preview.
+        from sqlalchemy import text as sql
+
+        from app.models import make_engine as _engine
+
+        with _engine(db_url).begin() as conn:
+            conn.execute(sql("UPDATE courses SET is_sample = 0"))
         views["home"] = localise(client.get("/").text, "/")
         for tab in ("material", "outline", "cards", "questions"):
             views[f"course-{tab}"] = localise(client.get(f"/courses/1?tab={tab}").text, "/courses/1")
@@ -265,6 +278,34 @@ def main(out: Path) -> None:
         client.post("/api/tests/2/finish")
         views["result"] = localise(client.get("/tests/2").text, "/tests/2")
         views["tests"] = localise(client.get("/tests").text, "/tests")
+        # Stock the library with courses shared by a few other students.
+        from datetime import datetime, timedelta, timezone
+
+        from sqlalchemy.orm import Session
+
+        from app import sample
+        from app.models import Course, User, make_engine
+
+        shelves = [
+            ("Maya", "Lower limb: gluteal region and hip", "Year 1 MSK block, week 4. Nerves, muscles and the clinical signs.", 12),
+            ("Omar", "Gluteal region for anatomy finals", "Short set I made before the practical exam.", 5),
+            ("Priya", "MSK block: posterior hip", None, 0),
+        ]
+        with Session(make_engine(db_url)) as db:
+            for n, (name, title, about, copies) in enumerate(shelves):
+                other = User(name=name, email=f"{name.lower()}@example.com", password_hash="x")
+                db.add(other)
+                db.flush()
+                course = sample.create_sample_course(db, other)
+                course.name, course.is_sample, course.description = title, False, about
+                course.shared_at = datetime.now(timezone.utc) - timedelta(days=n)
+                db.flush()
+                for _ in range(copies):
+                    db.add(Course(user_id=other.id, name=title, copied_from_id=course.id))
+            db.commit()
+            first = db.query(Course).filter(Course.shared_at.is_not(None)).order_by(Course.id).first().id
+        views["library"] = localise(client.get("/library").text, "/library")
+        views["library-course"] = localise(client.get(f"/library/{first}").text, f"/library/{first}")
     for name, html in views.items():
         (out / f"{name}.html").write_text(html)
     (out / "preview-data.js").write_text("window.QBANK_PREVIEW = " + json.dumps(data) + ";\n")

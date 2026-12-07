@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}The library · QBank{% endblock %}
+{% block body_class %}world with-side{% endblock %}
+{% block body %}
+{% include "_sidebar.html" %}
+
+<main class="course library">
+  <section class="course-head rise">
+    <p class="label"><a href="/">The lab</a> / The library</p>
+    <h1>The <em>library.</em></h1>
+    <p class="lead">Courses other students have shared. Take a copy and it's yours: your own schedule, free to edit.</p>
+    <form class="library-search" method="get" action="/library" role="search">
+      {{ icon("search", 18) }}
+      <input type="search" name="q" value="{{ q }}" placeholder="Search by course or topic" aria-label="Search the library" autocomplete="off">
+    </form>
+  </section>
+
+  {% if shelf %}
+  <div class="course-grid rise rise-2">
+    {% for b in shelf %}
+    <a class="glass course-card book" href="/library/{{ b.course.id }}">
+      <p class="label">{% if b.yours %}Shared by you{% else %}Shared by {{ b.course.user.name }}{% endif %}</p>
+      <h3>{{ b.course.name }}</h3>
+      {% if b.course.description %}<p class="meta clamp">{{ b.course.description }}</p>{% endif %}
+      <p class="meta small book-foot">{{ b.lectures }} {{ "lecture" if b.lectures == 1 else "lectures" }} · {{ b.cards }} cards · {{ b.questions }} questions
+        {% if b.have %}<span class="pill-count">In your courses</span>{% elif b.copies %}<span>{{ b.copies }} {{ "copy" if b.copies == 1 else "copies" }}</span>{% endif %}</p>
+    </a>
+    {% endfor %}
+  </div>
+  {% elif q %}
+  <p class="empty">Nothing in the library matches “{{ q }}”. <a href="/library">Show everything</a></p>
+  {% else %}
+  <p class="empty">The shelves are empty so far. Share one of your courses from its page and it will appear here.</p>
+  {% endif %}
+</main>
+{% endblock %}
+{% block scripts %}<script src="/static/js/nav.js" defer></script>{% endblock %}

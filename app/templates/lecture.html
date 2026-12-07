@@ -6,7 +6,7 @@
 
 <main class="course">
   <section class="course-head rise">
-    <p class="label"><a href="/">Home</a> / <a href="/courses/{{ course.id }}">{{ course.name }}</a> / {% if source.week %}Week {{ source.week }}{% else %}Lecture{% endif %}</p>
+    <p class="label"><a href="/">The lab</a> / <a href="/courses/{{ course.id }}">{{ course.name }}</a> / {% if source.week %}Week {{ source.week }}{% else %}Lecture{% endif %}</p>
     <h1 class="lecture-title">{{ source.title }}</h1>
     <p class="lead">{{ cards | length }} {{ "card" if cards | length == 1 else "cards" }} · {{ questions | length }} {{ "question" if questions | length == 1 else "questions" }}{% if source.filename %} · {{ source.filename }}{% endif %}</p>
     <div class="hero-actions">

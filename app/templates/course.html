@@ -6,7 +6,7 @@
 
 <main class="course" data-course="{{ course.id }}" data-processing="{{ 'true' if processing else 'false' }}">
   <section class="course-head rise">
-    <p class="label"><a href="/">Home</a> / Course</p>
+    <p class="label"><a href="/">The lab</a> / Course</p>
     <h1>{{ course.name }}</h1>
     <p class="lead">
       {{ n_cards }} {{ "card" if n_cards == 1 else "cards" }} · {{ n_questions }} {{ "question" if n_questions == 1 else "questions" }} ·
@@ -137,6 +137,34 @@
     {% else %}
     <p class="empty">No questions yet.</p>
     {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if origin %}
+  <p class="share-note">{{ icon("book-open", 16) }} Your own copy from the library{% if origin.name %}: {% if origin.id %}<a href="/library/{{ origin.id }}">{{ origin.name }}</a>{% else %}{{ origin.name }}{% endif %}, shared by {{ origin.by }}{% endif %}. Edit it freely; the original isn't changed.</p>
+  {% elif not course.is_sample and course.sources | selectattr("status", "equalto", "ready") | list %}
+  <section class="glass share" aria-labelledby="share-h">
+    {% if course.shared_at %}
+    <div>
+      <p class="label">In the library</p>
+      <h2 id="share-h">Shared with other students</h2>
+      <p class="meta">{{ copies }} {{ "student has" if copies == 1 else "students have" }} taken a copy. They see the outline, cards and questions, not your files. Copies they already took stay with them.</p>
+    </div>
+    <div class="share-actions">
+      <a class="btn btn-ghost btn-sm" href="/library/{{ course.id }}">See its library page</a>
+      <form method="post" action="/courses/{{ course.id }}/unshare"><button class="link-btn" type="submit">Stop sharing</button></form>
+    </div>
+    {% else %}
+    <form method="post" action="/courses/{{ course.id }}/share" class="share-form">
+      <div>
+        <p class="label">The library</p>
+        <h2 id="share-h">Share this course with other students</h2>
+        <p class="meta">They get their own copy of the outline, cards and questions. Your files and notes stay private, and so does your progress.</p>
+      </div>
+      <input name="description" maxlength="600" placeholder="One line about it, e.g. Year 1 MSK block, weeks 1–6" aria-label="Description" autocomplete="off">
+      <button class="btn btn-pill" type="submit">{{ icon("book-open", 16) }} Share to the library</button>
+    </form>
+    {% endif %}
   </section>
   {% endif %}
 

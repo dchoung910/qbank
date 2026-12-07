@@ -5,8 +5,9 @@
 <main class="auth">
   <section class="auth-pitch rise">
     <a class="wordmark" href="/">QBank</a>
-    <h1>Drop in a lecture.<br><em>Study it tonight.</em></h1>
-    <p class="lead">Flashcards, board-style questions and a clean outline from your own slides, notes and chapters, scheduled so you see each one just before you'd forget it.</p>
+    <p class="label">A private study laboratory</p>
+    <h1>Step into<br><em>the lab.</em></h1>
+    <p class="lead">Drop in a lecture and study it tonight. Flashcards, board-style questions and a clean outline from your own slides, notes and chapters, scheduled so you see each one just before you'd forget it.</p>
   </section>
 
   <section class="auth-form rise rise-2" aria-labelledby="auth-heading">
@@ -26,7 +27,7 @@
                autocomplete="{{ 'new-password' if mode == 'signup' else 'current-password' }}">
         {% if mode == "signup" %}<span class="hint">At least 8 characters.</span>{% endif %}
       </label>
-      <button class="btn btn-pill" type="submit">{{ "Sign in" if mode == "login" else "Create account" }} {{ icon("arrow-right") }}</button>
+      <button class="btn btn-pill" type="submit">{{ "Step inside" if mode == "login" else "Create account" }} {{ icon("arrow-right") }}</button>
     </form>
     <p class="auth-switch">
       {% if mode == "login" %}New here? <a href="/signup">Create an account</a>

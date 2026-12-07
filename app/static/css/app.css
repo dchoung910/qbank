@@ -52,7 +52,17 @@ strong,b{font-weight:600}
 .icon-btn:hover{opacity:1}
 
 /* -------------------------------------------------------------------- world */
-body.world{background:var(--world);color:#fff;min-height:100vh;color-scheme:dark}
+/* The laboratory: a lit room at night. A faint drafting grid, light falling from above, dark at the edges. */
+body.world{color:#fff;min-height:100vh;color-scheme:dark;background-color:var(--world);
+  background-image:
+    radial-gradient(1100px 620px at 74% -8%,rgba(140,185,255,.2),transparent 62%),
+    linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px),
+    radial-gradient(ellipse at 50% 35%,#06357f 0%,#052b69 62%,#031c47 100%);
+  background-size:auto,56px 56px,56px 56px,auto;background-attachment:fixed}
+/* Arriving after sign-in: the lights come on, once. */
+@keyframes lights{0%{opacity:1}10%{opacity:.78}16%{opacity:.96}28%{opacity:.6}34%{opacity:.8}100%{opacity:0}}
+body.entering::after{content:"";position:fixed;inset:0;z-index:100;background:#020b1e;pointer-events:none;animation:lights 2.2s var(--ease) forwards}
 .world ::selection{background:#fff;color:var(--world)}
 .world .label{color:var(--h-em)}
 .world .btn-pill,.world .btn-solid{background:#fff;color:var(--world)}
@@ -81,7 +91,7 @@ body.world{background:var(--world);color:#fff;min-height:100vh;color-scheme:dark
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 body.with-side{display:grid;grid-template-columns:260px minmax(0,1fr)}
 .side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:var(--s4);padding:var(--s5) var(--s3) var(--s4);
-  border-right:1px solid rgba(255,255,255,.08)}
+  border-right:1px solid rgba(255,255,255,.08);background:rgba(3,22,56,.42)}
 .side-top{display:flex;justify-content:space-between;align-items:center;padding:0 var(--s2);min-height:32px}
 .side-close,.mobile-bar,.side-scrim{display:none}
 .side-search{position:relative;display:block}
@@ -177,7 +187,7 @@ dialog.edit .btn-quiet{background:transparent;border-color:#d9dee6;color:#151a24
 .rise-3{animation-delay:.24s}
 
 /* --------------------------------------------------------------------- home */
-.home,.course{max-width:1240px;margin:0 auto;padding:0 var(--s5) var(--s9)}
+.home,.course{width:100%;max-width:1240px;margin:0 auto;padding:0 var(--s5) var(--s9)}
 .hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);grid-template-areas:"text globe" "stats globe";
   column-gap:var(--s7);align-items:center;min-height:calc(100vh - 56px);padding:var(--s6) var(--s6) var(--s7)}
 .hero-text{grid-area:text;align-self:end;display:flex;flex-direction:column;gap:var(--s5)}
@@ -467,11 +477,32 @@ kbd{font:600 11px/1 var(--sans);border:1px solid color-mix(in srgb,currentColor 
 .build-lecture .text-link{margin-left:auto;font-size:13px}
 .build-go{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--s4);padding-top:var(--s3)}
 
+/* ------------------------------------------------------------------ library */
+.library h1 em{font-weight:340;color:var(--h-em)}
+.library-search{position:relative;max-width:460px;margin-top:var(--s2)}
+.library-search .icon{position:absolute;left:14px;top:50%;translate:0 -50%;opacity:.6;pointer-events:none}
+.world .library-search input{padding:13px 14px 13px 42px;border-radius:999px}
+.book{min-height:190px}
+.book h3{font-size:24px}
+.book-foot{margin-top:auto;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--s2)}
+.empty a{color:#fff}
+.share{display:block;margin-top:var(--s8);padding:var(--s5)}
+.share,.share-form{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s4) var(--s5)}
+.share-form{flex:1}
+.share > div,.share-form > div{flex:1 1 320px;display:flex;flex-direction:column;gap:var(--s1)}
+.share h2{font-size:22px}
+.share-form input{flex:1 1 260px;max-width:420px}
+.share-actions{display:flex;align-items:center;gap:var(--s4)}
+.share + .course-foot{margin-top:var(--s5)}
+.share-note{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap;margin-top:var(--s8);color:rgba(255,255,255,.75);font-size:14px}
+.share-note + .course-foot{margin-top:var(--s4)}
+.share-note a{color:#fff}
+
 /* --------------------------------------------------------------- responsive */
 @media (max-width:900px){
   body.with-side{display:block}
   .mobile-bar{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4)}
-  .side{position:fixed;inset:0 auto 0 0;z-index:30;width:min(86vw,300px);background:var(--world);translate:-105% 0;
+  .side{position:fixed;inset:0 auto 0 0;z-index:30;width:min(86vw,300px);background:#052b69;translate:-105% 0;
     transition:translate .3s var(--ease);box-shadow:0 0 60px rgba(0,0,0,.4)}
   .side.open{translate:0 0}
   .side-close{display:inline-grid}

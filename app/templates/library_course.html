@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{{ course.name }} · The library · QBank{% endblock %}
+{% block body_class %}world with-side{% endblock %}
+{% block body %}
+{% include "_sidebar.html" %}
+
+<main class="course">
+  <section class="course-head rise">
+    <p class="label"><a href="/">The lab</a> / <a href="/library">The library</a> / {% if yours %}Shared by you{% else %}Shared by {{ course.user.name }}{% endif %}</p>
+    <h1 class="lecture-title">{{ course.name }}</h1>
+    {% if course.description %}<p class="lead">{{ course.description }}</p>{% endif %}
+    <p class="lead">{{ lectures | length }} {{ "lecture" if lectures | length == 1 else "lectures" }} · {{ n_cards }} cards · {{ n_questions }} questions{% if copies %} · {{ copies }} {{ "copy" if copies == 1 else "copies" }} taken{% endif %}</p>
+    <div class="hero-actions">
+      {% if yours %}
+        <a class="btn btn-pill btn-lg" href="/courses/{{ course.id }}">Open your course {{ icon("arrow-right") }}</a>
+        {% if not course.shared_at %}<span class="chip-quiet">Not shared right now</span>{% endif %}
+      {% elif have %}
+        <a class="btn btn-pill btn-lg" href="/courses/{{ have }}">Open your copy {{ icon("arrow-right") }}</a>
+      {% else %}
+        <form method="post" action="/library/{{ course.id }}/copy"><button class="btn btn-pill btn-lg" type="submit">{{ icon("plus") }} Add to my courses</button></form>
+        <span class="meta">Your copy starts fresh and is yours to edit.</span>
+      {% endif %}
+    </div>
+  </section>
+
+  <h2 class="list-head">What's inside</h2>
+  <section class="sheet rise rise-2" aria-label="Lectures">
+    {% for s in lectures %}
+    <article class="row">
+      <div class="row-main">
+        <p class="row-q">{{ s.title }}</p>
+        {% if s.summary %}<p class="row-a">{{ s.summary | md }}</p>{% endif %}
+      </div>
+      <div class="row-side">{% if s.week %}<span class="tag">Week {{ s.week }}</span>{% endif %}</div>
+    </article>
+    {% endfor %}
+  </section>
+
+  {% if sample_cards or sample_question %}
+  <h2 class="list-head">A sample</h2>
+  <section class="sheet" aria-label="Sample cards and a question">
+    {% for item in sample_cards %}
+    <article class="row">
+      <div class="row-main">
+        <p class="row-q">{{ item.payload.front | md }}</p>
+        <p class="row-a">{{ item.payload.back | md }}</p>
+      </div>
+      <div class="row-side"><span class="tag">Card</span></div>
+    </article>
+    {% endfor %}
+    {% if sample_question %}
+    <article class="row">
+      <div class="row-main">
+        <p class="row-q">{{ sample_question.payload.stem }}</p>
+        <p class="row-a">{{ sample_question.payload.choices | length }} options, with an explanation for each</p>
+      </div>
+      <div class="row-side"><span class="tag">Question</span></div>
+    </article>
+    {% endif %}
+  </section>
+  {% endif %}
+</main>
+{% endblock %}
+{% block scripts %}<script src="/static/js/nav.js" defer></script>{% endblock %}

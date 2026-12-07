@@ -379,6 +379,7 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
             return RedirectResponse("/", status_code=303)
         return page(request, "auth.html", mode="login", error=None, email="", name="")
 
+    # Coming through the door: the home page plays its arrival once after signing in.
     @app.post("/login", response_class=HTMLResponse)
     def login(request: Request, email: str = Form(...), password: str = Form(...), db: Session = Depends(get_db)):
         email = email.strip().lower()
@@ -389,6 +390,7 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
                 error="That email and password don't match an account.",
             )
         request.session["uid"] = user.id
+        request.session["entering"] = True
         return RedirectResponse("/", status_code=303)
 
     @app.get("/signup", response_class=HTMLResponse)
@@ -423,6 +425,7 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
         sample.create_sample_course(db, user)
         db.commit()
         request.session["uid"] = user.id
+        request.session["entering"] = True
         return RedirectResponse("/", status_code=303)
 
     @app.post("/logout")
@@ -467,6 +470,7 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
             streak=run,
             last14=last14,
             today=(now - timedelta(minutes=tzo)).strftime("%a, %b %-d, %Y"),
+            entering=bool(request.session.pop("entering", False)),
         )
 
     @app.post("/courses")
@@ -534,6 +538,8 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
             items=items,
             per_source=per_source,
             week_groups=week_groups(course),
+            copies=library_copies(db, [course.id]).get(course.id, 0) if course.shared_at else 0,
+            origin=library_origin(db, course),
             processing=any(s.status == "processing" for s in course.sources),
             can_generate=config.generation_configured() or generator is not None,
             accept=",".join(sorted(ingest.SUPPORTED)),
@@ -778,6 +784,120 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
             mode="practice" if mode == "practice" else "due",
             back=f"/lectures/{source.id}" if source else f"/courses/{selected.id}" if selected else "/",
         )
+
+    # ---------------------------------------------------------------- library
+    # Students share a course; others take their own copy. What is shared is the study
+    # material that was made (outline, cards, questions), never the uploaded file or its text.
+
+    def library_copies(db: Session, course_ids: list[int]) -> dict[int, int]:
+        if not course_ids:
+            return {}
+        return dict(
+            db.execute(
+                select(Course.copied_from_id, func.count(Course.id))
+                .where(Course.copied_from_id.in_(course_ids))
+                .group_by(Course.copied_from_id)
+            ).all()
+        )
+
+    def library_origin(db: Session, course: Course) -> dict | None:
+        if course.copied_from_id is None:
+            return None
+        original = db.get(Course, course.copied_from_id)
+        if original is None:
+            return {"id": None, "name": None, "by": None}
+        return {"id": original.id if original.shared_at else None, "name": original.name, "by": original.user.name}
+
+    def shared_course(db: Session, user: User, course_id: int) -> Course:
+        course = db.get(Course, course_id)
+        if course is None or (course.shared_at is None and course.user_id != user.id):
+            raise HTTPException(404, "That course isn't in the library.")
+        return course
+
+    @app.post("/courses/{course_id}/share")
+    def share_course(
+        course_id: int, description: str = Form(""), user: User = Depends(current_user), db: Session = Depends(get_db)
+    ):
+        course = own_course(db, user, course_id)
+        has_material = any(s.status == "ready" for s in course.sources)
+        if not course.is_sample and course.copied_from_id is None and has_material:
+            course.shared_at = course.shared_at or datetime.now(timezone.utc)
+            course.description = description.strip()[:600] or None
+            db.commit()
+        return RedirectResponse(f"/courses/{course.id}", status_code=303)
+
+    @app.post("/courses/{course_id}/unshare")
+    def unshare_course(course_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+        course = own_course(db, user, course_id)
+        course.shared_at = None
+        db.commit()
+        return RedirectResponse(f"/courses/{course.id}", status_code=303)
+
+    @app.get("/library", response_class=HTMLResponse)
+    def library_page(request: Request, q: str = "", user: User = Depends(current_user), db: Session = Depends(get_db)):
+        now = datetime.now(timezone.utc)
+        q = q.strip()[:80]
+        stmt = select(Course).where(Course.shared_at.is_not(None)).order_by(Course.shared_at.desc()).limit(60)
+        if q:
+            like = f"%{q}%"
+            stmt = stmt.where(Course.name.ilike(like) | Course.description.ilike(like))
+        courses = list(db.scalars(stmt))
+        ids = [c.id for c in courses]
+        counts = kind_counts(db, ids)
+        copies = library_copies(db, ids)
+        mine = dict(
+            db.execute(
+                select(Course.copied_from_id, Course.id).where(Course.user_id == user.id, Course.copied_from_id.in_(ids))
+            ).all()
+        ) if ids else {}
+        shelf = [
+            {"course": c, "cards": counts[c.id]["card"], "questions": counts[c.id]["question"],
+             "lectures": sum(1 for s in c.sources if s.status == "ready"), "copies": copies.get(c.id, 0),
+             "yours": c.user_id == user.id, "have": mine.get(c.id)}
+            for c in courses
+        ]
+        return page(request, "library.html", user=user, nav=nav_context(db, user, now, tz_offset(request), "library"),
+                    shelf=shelf, q=q)
+
+    @app.get("/library/{course_id}", response_class=HTMLResponse)
+    def library_course(request: Request, course_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+        course = shared_course(db, user, course_id)
+        now = datetime.now(timezone.utc)
+        k = kind_counts(db, [course.id])[course.id]
+        sample_cards = list(db.scalars(select(Item).where(Item.course_id == course.id, Item.kind == "card").order_by(Item.id).limit(4)))
+        sample_question = db.scalar(select(Item).where(Item.course_id == course.id, Item.kind == "question").order_by(Item.id).limit(1))
+        have = db.scalar(select(Course.id).where(Course.user_id == user.id, Course.copied_from_id == course.id))
+        return page(
+            request, "library_course.html", user=user, nav=nav_context(db, user, now, tz_offset(request), "library"),
+            course=course, n_cards=k["card"], n_questions=k["question"],
+            lectures=[s for _, group in week_groups(course) for s in group if s.status == "ready"],
+            sample_cards=sample_cards, sample_question=sample_question,
+            copies=library_copies(db, [course.id]).get(course.id, 0), yours=course.user_id == user.id, have=have,
+        )
+
+    @app.post("/library/{course_id}/copy")
+    def copy_from_library(course_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+        """Take a personal copy: same material, a fresh schedule, free to edit."""
+        original = shared_course(db, user, course_id)
+        if original.user_id == user.id or original.shared_at is None:
+            return RedirectResponse(f"/courses/{original.id}", status_code=303)
+        have = db.scalar(select(Course.id).where(Course.user_id == user.id, Course.copied_from_id == original.id))
+        if have:
+            return RedirectResponse(f"/courses/{have}", status_code=303)
+        copy = Course(user_id=user.id, name=original.name, copied_from_id=original.id)
+        db.add(copy)
+        for source in original.sources:
+            if source.status != "ready":
+                continue
+            twin = Source(
+                course=copy, title=source.title, filename=None, text="", status="ready",
+                summary=source.summary, outline=source.outline, week=source.week,
+            )
+            db.add(twin)
+            for item in source.items:
+                copy.items.append(Item(source=twin, kind=item.kind, topic=item.topic, payload=dict(item.payload)))
+        db.commit()
+        return RedirectResponse(f"/courses/{copy.id}", status_code=303)
 
     # ------------------------------------------------------------------ tests
 

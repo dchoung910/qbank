@@ -16,10 +16,13 @@
   </label>
 
   <nav class="side-scroll" aria-label="Study and courses">
-    <p class="label">Today</p>
+    <p class="label">The lab</p>
     <a class="side-link" href="/" {% if nav.active == "home" %}aria-current="page"{% endif %}><span class="name">Home</span></a>
     <a class="side-link" href="/study" {% if nav.active == "review" %}aria-current="page"{% endif %}><span class="name">Review</span>{% if nav.due %}<span class="n on" title="Due today">{{ nav.due }}</span>{% endif %}</a>
     <a class="side-link" href="/tests" {% if nav.active == "tests" %}aria-current="page"{% endif %}><span class="name">Tests</span></a>
+
+    <p class="label">The library</p>
+    <a class="side-link" href="/library" {% if nav.active == "library" %}aria-current="page"{% endif %}><span class="name">Shared by students</span></a>
 
     {% if nav.recent %}
     <p class="label">Recent</p>
@@ -28,7 +31,7 @@
     {% endfor %}
     {% endif %}
 
-    <p class="label">Courses</p>
+    <p class="label">Your courses</p>
     <div id="side-courses">
       {% for c in nav.courses %}
       <a class="side-link" href="/courses/{{ c.id }}" data-name="{{ c.name | lower }}" {% if nav.active == c.id %}aria-current="page"{% endif %}>

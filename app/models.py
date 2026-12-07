@@ -57,6 +57,11 @@ class Course(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     name: Mapped[str] = mapped_column(String(120))
     is_sample: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Library: set while the course is shared with other students.
+    shared_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True, index=True)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # The shared course this one was copied from, if any. Kept even if the original goes away.
+    copied_from_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
     user: Mapped[User] = relationship(back_populates="courses")
@@ -157,7 +162,10 @@ class Test(Base):
 
 
 # Columns added after the first release. create_all() makes new tables but won't alter old ones.
-_ADDED_COLUMNS = {"sources": {"week": "INTEGER", "opened_at": "DATETIME"}}
+_ADDED_COLUMNS = {
+    "sources": {"week": "INTEGER", "opened_at": "DATETIME"},
+    "courses": {"shared_at": "DATETIME", "description": "TEXT", "copied_from_id": "INTEGER"},
+}
 
 
 def upgrade(engine) -> None:
