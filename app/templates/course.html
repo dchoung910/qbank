@@ -19,12 +19,6 @@
         </details>
       </div>
       <div class="course-tools">
-        {% if n_cards + n_questions %}
-        <div class="course-progress">
-          <canvas class="globe mini" data-total="{{ n_cards + n_questions }}" data-learned="{{ learned }}" role="img" aria-label="{{ learned }} of {{ n_cards + n_questions }} learned"></canvas>
-          <span><b>{{ learned }}</b> of {{ n_cards + n_questions }} learned</span>
-        </div>
-        {% endif %}
         {% if origin %}
         <span class="tool-note" title="Edit it freely; the original isn't changed.">{{ icon("book-open", 14) }} Copied from {% if origin.id %}<a href="/library/{{ origin.id }}">the library</a>{% else %}the library{% endif %}</span>
         {% elif not course.is_sample and course.sources | selectattr("status", "equalto", "ready") | list %}
@@ -55,17 +49,14 @@
         </form>
       </div>
     </div>
-    <div class="course-row">
-    <nav class="tabs" aria-label="Course sections">
-    <a href="?tab=material" {% if tab == "material" %}aria-current="page"{% endif %}>Lectures <span>{{ course.sources | length }}</span></a>
-    <a href="?tab=outline" {% if tab == "outline" %}aria-current="page"{% endif %}>Outline</a>
-    <a href="?tab=cards" {% if tab == "cards" %}aria-current="page"{% endif %}>Cards <span>{{ n_cards }}</span></a>
-    <a href="?tab=questions" {% if tab == "questions" %}aria-current="page"{% endif %}>Questions <span>{{ n_questions }}</span></a>
-    </nav>
+    {% if n_cards + n_questions %}
+    <div class="glass course-band">
+      <div class="course-progress">
+        <canvas class="globe mini" data-total="{{ n_cards + n_questions }}" data-learned="{{ learned }}" role="img" aria-label="{{ learned }} of {{ n_cards + n_questions }} learned"></canvas>
+        <p><b>{{ learned }} of {{ n_cards + n_questions }} learned</b>
+          <span>{% if due + fresh %}{{ due + fresh }} to study today{% else %}Nothing due today{% endif %}</span></p>
+      </div>
       <div class="course-actions">
-        {% if course.sources and tab != "material" %}
-          <button class="btn btn-ghost" type="button" id="add-lecture">{{ icon("plus", 16) }} Add material</button>
-        {% endif %}
         {% if n_questions %}
           <a class="btn btn-ghost" href="/tests?course={{ course.id }}">{{ icon("clipboard-list", 16) }} Build a test</a>
         {% endif %}
@@ -76,9 +67,20 @@
         {% endif %}
       </div>
     </div>
+    {% endif %}
   </section>
 
-
+  <div class="course-row">
+    <nav class="tabs" aria-label="Course sections">
+    <a href="?tab=material" {% if tab == "material" %}aria-current="page"{% endif %}>Lectures <span>{{ course.sources | length }}</span></a>
+    <a href="?tab=outline" {% if tab == "outline" %}aria-current="page"{% endif %}>Outline</a>
+    <a href="?tab=cards" {% if tab == "cards" %}aria-current="page"{% endif %}>Cards <span>{{ n_cards }}</span></a>
+    <a href="?tab=questions" {% if tab == "questions" %}aria-current="page"{% endif %}>Questions <span>{{ n_questions }}</span></a>
+    </nav>
+    {% if course.sources and tab != "material" %}
+    <button class="btn btn-ghost btn-sm" type="button" id="add-lecture">{{ icon("plus", 15) }} Add material</button>
+    {% endif %}
+  </div>
   <form class="drop{% if not course.sources %} drop-big{% else %} drop-slim{% endif %}" id="drop"{% if tab != "material" and course.sources %} hidden{% endif %} method="post" action="/courses/{{ course.id }}/sources" enctype="multipart/form-data">
     <input type="file" id="file-input" name="files" multiple accept="{{ accept }}" hidden>
     <div class="drop-main" id="drop-main">

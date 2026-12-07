@@ -959,3 +959,13 @@ main.course .course-row .tabs{margin:0}
 .world .btn-go{background:var(--sky);color:var(--ink)}
 main.course .course-head{padding-bottom:var(--s5)}
 @media (max-width:700px){.course-tools .course-progress{width:auto}.course-row .course-actions{margin-left:0}}
+
+/* Course: progress and the two study actions sit together in their own band. */
+.course-band{display:flex;align-items:center;justify-content:space-between;gap:var(--s4);flex-wrap:wrap;margin-top:var(--s4);padding:var(--s4) var(--s5);border-radius:10px}
+.course-band .course-progress{margin:0;gap:var(--s4)}
+.course-band .course-progress canvas.globe.mini{width:52px}
+.course-band .course-progress p{display:flex;flex-direction:column;gap:2px}
+.course-band .course-progress b{font:500 18px/1.2 var(--serif);color:var(--paper)}
+.course-band .course-actions{margin:0}
+main.course > .course-row{margin:0 0 var(--s5)}
+main.course .course-head{padding-bottom:var(--s5)}
