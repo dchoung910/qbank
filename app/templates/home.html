@@ -6,6 +6,7 @@
 
 <main class="home">
   <section class="hero rise">
+    <div class="hero-text">
     <p class="label">{{ today }}</p>
     <h1>{{ greeting }}, <em>{{ user.name }}</em>.</h1>
     {% set minutes = [((due + fresh) * 0.4) | round | int, 1] | max %}
@@ -26,6 +27,13 @@
       <div class="hero-actions">
         <a class="btn btn-pill btn-lg" href="/new">Add your first lecture {{ icon("arrow-right") }}</a>
       </div>
+    {% endif %}
+    </div>
+    {% if total %}
+    <figure class="globe-wrap hero-globe">
+      <canvas id="globe" data-total="{{ total }}" data-learned="{{ learned }}" aria-hidden="true"></canvas>
+      <figcaption><b>{{ learned }}</b> of {{ total }} learned<span>Each bright dot is something you know.</span></figcaption>
+    </figure>
     {% endif %}
   </section>
 
@@ -120,10 +128,6 @@
 
       {% elif w == "progress" %}
         <div class="reward">
-          <figure class="globe-wrap">
-            <canvas id="globe" data-total="{{ total }}" data-learned="{{ learned }}" aria-hidden="true"></canvas>
-            <figcaption><b>{{ learned }}</b> of {{ total }} learned<span>Each bright dot is something you know.</span></figcaption>
-          </figure>
           <div class="reward-side">
             <p class="reward-line">
               {% if total and learned == total %}Every dot is lit. You know all of it.
@@ -139,6 +143,7 @@
             </div>
             {% endif %}
             <dl class="nums">
+              <div><dt class="label">Learned</dt><dd class="big">{{ learned }}</dd><dd class="sub">of {{ total }} cards and questions</dd></div>
               <div><dt class="label">Streak</dt><dd class="big">{{ streak }} <small>{{ "day" if streak == 1 else "days" }}</small></dd>
                 <dd class="sub streak-row" aria-label="Last 14 days">{% for on in last14 %}<i class="{{ 'on' if on }}{{ ' today' if loop.last }}"></i>{% endfor %}</dd></div>
               <div><dt class="label">Recall</dt><dd class="big">{% if accuracy is not none %}{{ accuracy }}%{% else %}–{% endif %}</dd><dd class="sub">{% if answered %}{{ recalled }} of {{ answered }} answers{% else %}No answers yet{% endif %}</dd></div>
