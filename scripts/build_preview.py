@@ -37,7 +37,7 @@ SHIM = r"""
       el.id = "pv-toast";
       el.setAttribute("role", "status");
       el.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99;max-width:min(92vw,520px);" +
-        "background:#151a24;color:#fff;font:500 14px/1.4 'Instrument Sans',sans-serif;padding:12px 16px;border-radius:8px;" +
+        "background:#f6ecc9;color:#161614;font:500 14px/1.4 'Instrument Sans',sans-serif;padding:12px 16px;border-radius:8px;" +
         "box-shadow:0 12px 40px -12px rgba(0,0,0,.5);transition:opacity .2s;pointer-events:none";
       document.body.appendChild(el);
     }
@@ -157,17 +157,17 @@ SHELL = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>QBank preview</title>
 <style>
-  html,body{margin:0;height:100%;background:#06357f}
+  html,body{margin:0;height:100%;background:#0d0d0c}
   body{display:flex;flex-direction:column;font:500 12px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
   .bar{flex:none;display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between;align-items:center;padding:7px 14px;
-    background:#041f4d;color:#a9c0e8;letter-spacing:.02em}
+    background:#000;color:#a39c88;letter-spacing:.02em}
   .bar b{color:#fff;font-weight:600}
   .bar nav{display:flex;flex-wrap:wrap;gap:4px}
   .bar button{font:inherit;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:6px;
     padding:4px 9px;cursor:pointer}
   .bar button:hover{background:rgba(255,255,255,.2)}
-  .bar button[aria-current="true"]{background:#fff;color:#06357f;border-color:#fff}
-  iframe{flex:1;width:100%;border:0;background:#06357f}
+  .bar button[aria-current="true"]{background:#f6ecc9;color:#161614;border-color:#f6ecc9}
+  iframe{flex:1;width:100%;border:0;background:#0d0d0c}
 </style>
 </head>
 <body>

@@ -65,15 +65,15 @@
       if (p.kind === 2) {
         alpha = 0.25 + 0.75 * depth;
         r = 1.5 + 1.5 * depth;
-        ctx.fillStyle = "rgba(255,255,255," + alpha.toFixed(3) + ")";
+        ctx.fillStyle = "rgba(246,236,201," + alpha.toFixed(3) + ")";
       } else if (p.kind === 1) {
         alpha = 0.18 + 0.5 * depth;
         r = 1.2 + 1.1 * depth;
-        ctx.fillStyle = "rgba(169,192,232," + alpha.toFixed(3) + ")";
+        ctx.fillStyle = "rgba(163,156,136," + alpha.toFixed(3) + ")";
       } else {
         alpha = 0.1 + 0.3 * depth;
         r = 0.8 + 0.8 * depth;
-        ctx.fillStyle = "rgba(169,192,232," + alpha.toFixed(3) + ")";
+        ctx.fillStyle = "rgba(163,156,136," + alpha.toFixed(3) + ")";
       }
       ctx.beginPath();
       ctx.arc(cx + x * radius, cy - y * radius, r, 0, Math.PI * 2);
