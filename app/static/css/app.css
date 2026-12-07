@@ -984,3 +984,7 @@ main.course > .course-row{display:block}
 .course-band .course-progress canvas.globe.mini{width:72px}
 .course-band .course-progress b{font-size:26px;letter-spacing:-.02em}
 .course-band .course-progress span{font-size:14px}
+
+/* The left menu is the same frosted glass as the top bar. */
+.side{background:rgba(13,13,12,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-right-color:rgba(255,255,255,.07)}
+@media (max-width:900px){.side{background:rgba(13,13,12,.86)}}
