@@ -11,13 +11,16 @@
   </section>
 
   {% if resume %}
-  <a class="resume rise" href="/tests/{{ resume.id }}">
+  <div class="resume rise" id="resume" data-test="{{ resume.id }}">
+  <a class="resume-link" href="/tests/{{ resume.id }}">
     <span class="resume-icon">{{ icon("timer" if resume.mode == "timed" else "clipboard-list", 20) }}</span>
     <span class="resume-text"><span class="label">Pick up where you stopped</span>
       <b>{{ resume.label }}</b>
       <span class="meta">{{ "Timed" if resume.mode == "timed" else "Tutor" }} · {{ resume.answers | length }} of {{ resume.total }} answered</span></span>
     <span class="btn btn-pill btn-sm">Continue {{ icon("arrow-right", 15) }}</span>
   </a>
+  <button class="resume-x" type="button" id="resume-x" aria-label="Hide this reminder" title="Hide. The test stays in History.">{{ icon("x", 18) }}</button>
+  </div>
   {% endif %}
 
   <div class="tabs tests-tabs" role="tablist" aria-label="Tests">

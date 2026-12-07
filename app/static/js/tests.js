@@ -2,6 +2,20 @@
 (function () {
   "use strict";
 
+  // ------------------------------------------------- unfinished-test banner
+  // The x only hides the reminder; the test itself stays in History.
+  const resume = document.getElementById("resume");
+  if (resume) {
+    const key = "qbank-resume-hidden";
+    let hidden = "";
+    try { hidden = localStorage.getItem(key) || ""; } catch (e) { /* storage unavailable */ }
+    if (hidden === resume.dataset.test) resume.hidden = true;
+    document.getElementById("resume-x").addEventListener("click", () => {
+      resume.hidden = true;
+      try { localStorage.setItem(key, resume.dataset.test); } catch (e) { /* storage unavailable */ }
+    });
+  }
+
   // ---------------------------------------------------------------- tabs
   const tabs = Array.from(document.querySelectorAll(".tests-tabs [role=tab]"));
   function show(name) {
