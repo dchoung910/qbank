@@ -557,7 +557,6 @@ body.widget-open{overflow:hidden}
 .widget.open .widget-body{width:100%;max-width:1100px}
 .widget.open .cal-day{font-size:16px}
 .widget.open .cal-grid,.widget.open .cal-week{gap:10px}
-.widget.open.w-progress .widget-body{align-items:center;margin-inline:auto}
 @media (prefers-reduced-motion:reduce){.widget.open{animation:none}}
 .editing .edit-only{display:inline-grid}
 .editing .widget{cursor:grab;border-style:dashed;border-color:rgba(246,236,201,.38)}
@@ -640,12 +639,29 @@ body.widget-open{overflow:hidden}
 }
 
 /* numbers */
-.nums{display:grid;grid-template-columns:1fr;gap:var(--s5)}
-.nums .big{font:500 44px/1 var(--serif);letter-spacing:-.03em;margin:var(--s2) 0 var(--s1)}
-.nums .big small{font:400 15px/1 var(--sans);letter-spacing:0;color:var(--coral)}
+.reward{display:grid;gap:var(--s5)}
+.reward .globe-wrap canvas{max-width:260px}
+.reward-side{display:flex;flex-direction:column;gap:var(--s5);min-width:0}
+.reward-line{font:500 22px/1.15 var(--serif);letter-spacing:-.01em;color:var(--sun)}
+.milestone{display:grid;gap:var(--s2)}
+.milestone p{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s3);font-size:13px;color:var(--dim)}
+.milestone b{color:var(--paper);font-weight:600}
+.milestone .bar{background:rgba(255,255,255,.12)}
+.milestone .bar i{background:var(--sun)}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s5) var(--s4)}
+.nums .big{font:500 36px/1 var(--serif);letter-spacing:-.03em;margin:var(--s2) 0 var(--s1)}
+.nums .big small{font:400 14px/1 var(--sans);letter-spacing:0;color:var(--coral)}
 .nums .sub{font-size:13px;color:rgba(255,255,255,.7)}
-@container (min-width:300px){.nums{grid-template-columns:repeat(2,minmax(0,1fr))}.nums > div:last-child{grid-column:1/-1}}
-@container (min-width:520px){.nums{grid-template-columns:repeat(3,minmax(0,1fr))}.nums > div:last-child{grid-column:auto}.nums .big{font-size:56px}}
+.nums .up{color:var(--sage);font-weight:600}
+.nums > div:first-child{grid-column:1/-1}
+@container (min-width:520px){
+  .reward{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:var(--s6);align-items:center}
+  .reward .globe-wrap canvas{max-width:340px}
+  .reward-line{font-size:28px}
+  .nums{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .nums > div:first-child{grid-column:auto}
+  .nums .big{font-size:44px}
+}
 
 /* lists inside widgets */
 .wlist{list-style:none;padding:0;display:flex;flex-direction:column}

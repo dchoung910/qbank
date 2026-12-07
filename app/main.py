@@ -60,6 +60,7 @@ class ReviewIn(BaseModel):
     practice: bool = False  # log only; leave the schedule alone
 
 
+MILESTONES = [5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000]
 COURSE_SORTS = {"recent": "Recent", "name": "Name", "due": "Most due", "new": "Newest"}
 EVENT_KINDS = {"exam": "Exam", "deadline": "Deadline", "other": "Date"}
 
@@ -101,9 +102,8 @@ def week_ranges(weeks: list[int]) -> str:
 # Home page widgets, in their default order. "wide" ones span two columns to begin with.
 WIDGETS = {
     "calendar": "Calendar",
-    "numbers": "Today's numbers",
+    "progress": "Your progress",
     "courses": "Your courses",
-    "progress": "Progress",
     "weak": "Needs another look",
     "tests": "Recent tests",
     "library": "New in the library",
@@ -514,6 +514,14 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
             )
         ).one()
         run, last14 = srs.streak(db, user.id, now, tzo)
+        week_now, week_before = db.execute(
+            select(
+                func.count(Review.id).filter(Review.reviewed_at >= now - timedelta(days=7)),
+                func.count(Review.id).filter(Review.reviewed_at < now - timedelta(days=7)),
+            ).where(Review.user_id == user.id, Review.reviewed_at >= now - timedelta(days=14))
+        ).one()
+        goal = next((m for m in MILESTONES if m > learned), None)
+        reached = max((m for m in MILESTONES if m <= learned), default=0)
         hour = (now - timedelta(minutes=tzo)).hour
         greeting = "Good morning" if hour < 12 else "Good afternoon" if hour < 18 else "Good evening"
         return page(
@@ -531,6 +539,10 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
             accuracy=round(100 * recalled / answered) if answered else None,
             recalled=recalled,
             streak=run,
+            week_now=week_now,
+            week_before=week_before,
+            goal=goal,
+            goal_from=reached,
             last14=last14,
             today=(now - timedelta(minutes=tzo)).strftime("%a, %b %-d, %Y"),
             entering=bool(request.session.pop("entering", False)),

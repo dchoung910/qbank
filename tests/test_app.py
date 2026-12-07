@@ -339,12 +339,12 @@ def test_home_widgets_can_be_arranged(signed_in):
     client = signed_in
     order = lambda page: re.findall(r'data-widget="(\w+)"', page)
     first = client.get("/").text
-    assert order(first)[:2] == ["calendar", "numbers"] and 'class="widget w-calendar wide"' in first
+    assert order(first)[:2] == ["calendar", "progress"] and 'class="widget w-calendar wide"' in first
 
     r = client.put("/api/home", json={"order": ["progress", "bogus", "calendar"], "hidden": ["tests", "bogus"], "wide": ["weak"]})
     assert r.status_code == 200
     saved = r.json()
-    assert saved["order"][:2] == ["progress", "calendar"] and "bogus" not in saved["order"] and len(saved["order"]) == 7
+    assert saved["order"][:2] == ["progress", "calendar"] and "bogus" not in saved["order"] and len(saved["order"]) == 6
     assert saved["hidden"] == ["tests"] and saved["wide"] == ["weak"]
 
     page = client.get("/").text
@@ -353,7 +353,7 @@ def test_home_widgets_can_be_arranged(signed_in):
     assert re.search(r'data-widget="tests"[^>]*hidden', page)
 
     assert client.post("/home/reset", follow_redirects=False).status_code == 303
-    assert order(client.get("/").text)[:2] == ["calendar", "numbers"]
+    assert order(client.get("/").text)[:2] == ["calendar", "progress"]
 
 
 def test_home_layout_needs_sign_in(client):

@@ -92,14 +92,6 @@
         </div>
         <script type="application/json" id="cal-data">{{ calendar | tojson }}</script>
 
-      {% elif w == "numbers" %}
-        <dl class="nums">
-          <div><dt class="label">Due today</dt><dd class="big">{{ due + fresh }}</dd><dd class="sub">{{ due }} review · {{ fresh }} new</dd></div>
-          <div><dt class="label">Recall</dt><dd class="big">{% if accuracy is not none %}{{ accuracy }}%{% else %}–{% endif %}</dd><dd class="sub">{% if answered %}{{ recalled }} of {{ answered }} answers{% else %}No answers yet{% endif %}</dd></div>
-          <div><dt class="label">Streak</dt><dd class="big">{{ streak }} <small>{{ "day" if streak == 1 else "days" }}</small></dd>
-            <dd class="sub streak-row" aria-label="Last 14 days">{% for on in last14 %}<i class="{{ 'on' if on }}{{ ' today' if loop.last }}"></i>{% endfor %}</dd></div>
-        </dl>
-
       {% elif w == "courses" %}
         {% if courses %}
         <label class="sort sort-wide">
@@ -127,10 +119,33 @@
         {% endif %}
 
       {% elif w == "progress" %}
-        <figure class="globe-wrap">
-          <canvas id="globe" data-total="{{ total }}" data-learned="{{ learned }}" aria-hidden="true"></canvas>
-          <figcaption><b>{{ learned }}</b> of {{ total }} learned<span>Each bright dot is something you know.</span></figcaption>
-        </figure>
+        <div class="reward">
+          <figure class="globe-wrap">
+            <canvas id="globe" data-total="{{ total }}" data-learned="{{ learned }}" aria-hidden="true"></canvas>
+            <figcaption><b>{{ learned }}</b> of {{ total }} learned<span>Each bright dot is something you know.</span></figcaption>
+          </figure>
+          <div class="reward-side">
+            <p class="reward-line">
+              {% if total and learned == total %}Every dot is lit. You know all of it.
+              {% elif streak >= 3 %}{{ streak }} days in a row. Keep it going.
+              {% elif week_before and week_now > week_before %}You've done more this week than last.
+              {% elif learned %}{{ learned }} {{ "thing" if learned == 1 else "things" }} you didn't know before.
+              {% else %}Your first bright dot is one answer away.{% endif %}
+            </p>
+            {% if goal %}
+            <div class="milestone">
+              <p><span class="label">Next milestone</span><span><b>{{ goal }} learned</b> · {{ goal - learned }} to go</span></p>
+              <div class="bar" role="img" aria-label="{{ learned }} of {{ goal }}"><i style="width:{{ (100 * (learned - goal_from) / (goal - goal_from)) | round | int }}%"></i></div>
+            </div>
+            {% endif %}
+            <dl class="nums">
+              <div><dt class="label">Streak</dt><dd class="big">{{ streak }} <small>{{ "day" if streak == 1 else "days" }}</small></dd>
+                <dd class="sub streak-row" aria-label="Last 14 days">{% for on in last14 %}<i class="{{ 'on' if on }}{{ ' today' if loop.last }}"></i>{% endfor %}</dd></div>
+              <div><dt class="label">Recall</dt><dd class="big">{% if accuracy is not none %}{{ accuracy }}%{% else %}–{% endif %}</dd><dd class="sub">{% if answered %}{{ recalled }} of {{ answered }} answers{% else %}No answers yet{% endif %}</dd></div>
+              <div><dt class="label">This week</dt><dd class="big">{{ week_now }}</dd><dd class="sub">{% if week_before and week_now >= week_before %}<span class="up">+{{ week_now - week_before }}</span> on last week{% elif week_before %}{{ week_before }} last week{% else %}answers given{% endif %}</dd></div>
+            </dl>
+          </div>
+        </div>
 
       {% elif w == "weak" %}
         {% if weak %}
