@@ -23,9 +23,9 @@
 
 :root{
   --world:#0d0d0c; --main:#161614; --main-ink:#f6ecc9; --paper:#f6ecc9;
-  --coral:#ec7650; --sun:#f7c93e; --sage:#a9cf9c; --sky:#9dbdf0; --dim:#a39c88;
+  --coral:#f2a58e; --sun:#f5dfa3; --sage:#cde6c8; --sky:#b9cff5; --lilac:#d8c8f6; --dim:#a39c88;
   --bg:#f6ecc9; --card:#f6ecc9; --ink:#161614; --muted:#5d5747; --faint:#8b846f;
-  --line:#dfd3a8; --soft:#ece0b6; --h-em:#9dbdf0; --sky-deep:#3f6fc6;
+  --line:#dfd3a8; --soft:#ece0b6; --h-em:#b9cff5; --sky-deep:#3f6fc6;
   --ok:#1f7148; --ok-bg:#dcebc4; --warn:#8f5700; --bad:#b8352a; --bad-bg:#f8dccb;
   --glass:rgba(255,255,255,.07); --glass-2:rgba(255,255,255,.12); --glass-line:rgba(255,255,255,.16);
   --serif:"Neue Regrade","Instrument Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
@@ -854,7 +854,7 @@ body.widget-open{overflow:hidden}
 .study-head{align-items:center}
 
 /* A course keeps one colour everywhere it appears. */
-.tone-0{--tone:var(--coral)}.tone-1{--tone:var(--sun)}.tone-2{--tone:var(--sage)}.tone-3{--tone:var(--sky)}
+.tone-0{--tone:var(--lilac)}.tone-1{--tone:var(--sun)}.tone-2{--tone:var(--sage)}.tone-3{--tone:var(--sky)}
 .course-grid .course-card,.course-grid a.course-card:hover{background:var(--tone,var(--coral))}
 .side-course .chip{background:var(--tone,var(--coral))}
 
