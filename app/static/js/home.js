@@ -84,7 +84,7 @@
       const next = data.events.filter((e) => e.day >= data.today)[0];
       if (nextEvent) {
         nextEvent.hidden = !next;
-        if (next) nextEvent.innerHTML = "<b>" + esc(next.title) + "</b> " + countdown(next.day);
+        if (next) nextEvent.innerHTML = KINDS[next.kind] + " coming up<b>" + esc(next.title) + "</b>" + countdown(next.day);
       }
     }
     eventsEl.addEventListener("click", (e) => {
