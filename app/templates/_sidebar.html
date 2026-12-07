@@ -11,7 +11,7 @@
   <nav class="side-scroll" aria-label="Study and courses">
     <p class="label">The lab</p>
     <a class="side-link" href="/" title="Home" {% if nav.active == "home" %}aria-current="page"{% endif %}>{{ icon("house", 18) }}<span class="name">Home</span></a>
-    <a class="side-link" href="/study" title="Review" {% if nav.active == "review" %}aria-current="page"{% endif %}>{{ icon("layers", 18) }}<span class="name">Review</span>{% if nav.due %}<span class="n on" title="Due today">{{ nav.due }}</span>{% endif %}</a>
+    <a class="side-link" href="/study" title="Today's review" {% if nav.active == "review" %}aria-current="page"{% endif %}>{{ icon("layers", 18) }}<span class="name">Today's review</span>{% if nav.due %}<span class="n on" title="Due today">{{ nav.due }}</span>{% endif %}</a>
     <a class="side-link" href="/tests" title="Tests" {% if nav.active == "tests" %}aria-current="page"{% endif %}>{{ icon("clipboard-list", 18) }}<span class="name">Tests</span></a>
 
     <p class="label">The library</p>
