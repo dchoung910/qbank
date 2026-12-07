@@ -5,79 +5,180 @@
 {% include "_sidebar.html" %}
 
 <main class="home">
-  <p class="label page-date">The lab · {{ today }}</p>
-  <section class="hero">
-    <div class="hero-text rise">
-      <p class="label">Welcome back to the lab</p>
-      <h1>{{ greeting }},<br><em>{{ user.name }}</em>.</h1>
-      {% if due + fresh > 0 %}
-        <p class="lead">
-          {% if due and fresh %}<b>{{ due }}</b> to review and <b>{{ fresh }}</b> new today.
-          {% elif due %}<b>{{ due }}</b> to review today.
-          {% else %}<b>{{ fresh }}</b> new {{ "item" if fresh == 1 else "items" }} ready to learn today.{% endif %}
-          About {{ [((due + fresh) * 0.4) | round | int, 1] | max }} minutes.
-        </p>
-        <div class="hero-actions">
-          <a class="btn btn-pill btn-lg" href="/study">Start today's review {{ icon("arrow-right") }}</a>
-          <a class="text-link" href="#courses">All courses</a>
+  <div class="home-top">
+    <p class="label">The lab · {{ today }}</p>
+    <button class="btn btn-ghost btn-sm" type="button" id="customise" aria-pressed="false" aria-controls="edit-bar">{{ icon("sliders-horizontal", 15) }} <span>Customise</span></button>
+  </div>
+
+  <section class="hero rise">
+    <h1>{{ greeting }}, <em>{{ user.name }}</em>.</h1>
+    {% if due + fresh > 0 %}
+      <p class="lead">
+        {% if due and fresh %}<b>{{ due }}</b> to review and <b>{{ fresh }}</b> new today.
+        {% elif due %}<b>{{ due }}</b> to review today.
+        {% else %}<b>{{ fresh }}</b> new {{ "item" if fresh == 1 else "items" }} ready to learn today.{% endif %}
+        About {{ [((due + fresh) * 0.4) | round | int, 1] | max }} minutes.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-pill btn-lg" href="/study">Start today's review {{ icon("arrow-right") }}</a>
+        <a class="text-link" href="/tests">Build a test</a>
+      </div>
+    {% elif total %}
+      <p class="lead">You're caught up. Nothing is due right now, so add a lecture or build a test.</p>
+      <div class="hero-actions">
+        <a class="btn btn-pill btn-lg" href="/new">Add study material {{ icon("arrow-right") }}</a>
+        <a class="text-link" href="/tests">Build a test</a>
+        <a class="text-link" href="/library">Browse the library</a>
+      </div>
+    {% else %}
+      <p class="lead">Drop in a lecture and your first cards and questions will be ready in a few minutes.</p>
+      <div class="hero-actions">
+        <a class="btn btn-pill btn-lg" href="/new">Add your first lecture {{ icon("arrow-right") }}</a>
+      </div>
+    {% endif %}
+  </section>
+
+  <div class="edit-bar glass" id="edit-bar" hidden>
+    <p><b>Arrange your lab.</b> Drag a widget to move it, or use its buttons to resize or hide it. Changes save as you go.</p>
+    <div class="edit-tray" id="edit-tray" aria-label="Hidden widgets"></div>
+    <form method="post" action="/home/reset"><button class="link-btn" type="submit">Reset</button></form>
+    <button class="btn btn-pill btn-sm" type="button" id="customise-done">Done</button>
+  </div>
+
+  <div class="widgets rise rise-2" id="widgets">
+    {% for w in layout.order %}
+    <section class="widget w-{{ w }}{% if w in layout.wide %} wide{% endif %}" data-widget="{{ w }}" data-name="{{ widgets[w] }}" aria-labelledby="w-{{ w }}-h" {% if w in layout.hidden %}hidden{% endif %}>
+      <header class="widget-head">
+        <h2 id="w-{{ w }}-h">{{ widgets[w] }}</h2>
+        <div class="widget-tools">
+          <button class="icon-btn edit-only" type="button" data-act="earlier" aria-label="Move {{ widgets[w] }} earlier">{{ icon("arrow-left", 15) }}</button>
+          <button class="icon-btn edit-only" type="button" data-act="later" aria-label="Move {{ widgets[w] }} later">{{ icon("arrow-right", 15) }}</button>
+          <button class="icon-btn edit-only" type="button" data-act="hide" aria-label="Hide {{ widgets[w] }}">{{ icon("x", 15) }}</button>
+          <button class="icon-btn" type="button" data-act="size" aria-label="Expand or shrink {{ widgets[w] }}" aria-pressed="{{ 'true' if w in layout.wide else 'false' }}"><span class="when-narrow">{{ icon("maximize-2", 15) }}</span><span class="when-wide">{{ icon("minimize-2", 15) }}</span></button>
         </div>
-      {% elif total %}
-        <p class="lead">You're caught up. Nothing is due right now, so add a lecture or practise some questions.</p>
-        <div class="hero-actions">
-          <a class="btn btn-pill btn-lg" href="/new">Add study material {{ icon("arrow-right") }}</a>
-          <a class="text-link" href="/tests">Build a test</a>
-          <a class="text-link" href="/library">Browse the library</a>
+      </header>
+      <div class="widget-body">
+      {% if w == "next" %}
+        {% set last = nav.recent[0] if nav.recent else none %}
+        {% if due + fresh > 0 %}
+          <p class="next-time">{{ icon("timer", 15) }} {{ [((due + fresh) * 0.4) | round | int, 1] | max }} min</p>
+          <h3>{{ due + fresh }} {{ "item is" if due + fresh == 1 else "items are" }} waiting for you today</h3>
+          <div class="next-actions">
+            <a class="btn btn-dark btn-sm" href="/study">Start review</a>
+            {% if last %}<a class="next-link" href="/lectures/{{ last.id }}">or reopen {{ last.title }}</a>{% endif %}
+          </div>
+        {% elif last %}
+          <p class="next-time">{{ icon("check", 15) }} Caught up</p>
+          <h3>Pick up where you left off: {{ last.title }}</h3>
+          <div class="next-actions">
+            <a class="btn btn-dark btn-sm" href="/lectures/{{ last.id }}">Open lecture</a>
+            <a class="next-link" href="/tests?lecture={{ last.id }}">Test me on it</a>
+          </div>
+        {% else %}
+          <p class="next-time">{{ icon("sparkles", 15) }} Start here</p>
+          <h3>Drop in your first lecture</h3>
+          <div class="next-actions"><a class="btn btn-dark btn-sm" href="/new">New study material</a></div>
+        {% endif %}
+
+      {% elif w == "calendar" %}
+        <div class="cal" id="cal">
+          <div class="cal-main">
+            <div class="cal-week" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+            <div class="cal-grid" id="cal-grid" role="grid" aria-label="Study calendar"></div>
+            <div class="cal-nav">
+              <button class="icon-btn" type="button" id="cal-prev" aria-label="Previous month">{{ icon("arrow-left", 18) }}</button>
+              <p id="cal-month" aria-live="polite"></p>
+              <button class="icon-btn" type="button" id="cal-next" aria-label="Next month">{{ icon("arrow-right", 18) }}</button>
+            </div>
+          </div>
+          <div class="cal-side">
+            <p class="cal-detail" id="cal-detail" aria-live="polite"></p>
+            <ul class="cal-legend">
+              <li><i class="d studied"></i> Studied</li>
+              <li><i class="d due"></i> Reviews due</li>
+              <li><i class="d none"></i> Nothing yet</li>
+            </ul>
+            <div class="cal-ahead">
+              <p class="label">Coming up</p>
+              <ul id="cal-ahead"></ul>
+            </div>
+          </div>
         </div>
-      {% else %}
-        <p class="lead">Drop in a lecture and your first cards and questions will be ready in a few minutes.</p>
-        <div class="hero-actions">
-          <a class="btn btn-pill btn-lg" href="/new">Add your first lecture {{ icon("arrow-right") }}</a>
+        <script type="application/json" id="cal-data">{{ calendar | tojson }}</script>
+
+      {% elif w == "numbers" %}
+        <dl class="nums">
+          <div><dt class="label">Due today</dt><dd class="big">{{ due + fresh }}</dd><dd class="sub">{{ due }} review · {{ fresh }} new</dd></div>
+          <div><dt class="label">Recall</dt><dd class="big">{% if accuracy is not none %}{{ accuracy }}%{% else %}–{% endif %}</dd><dd class="sub">{% if answered %}{{ recalled }} of {{ answered }} answers{% else %}No answers yet{% endif %}</dd></div>
+          <div><dt class="label">Streak</dt><dd class="big">{{ streak }} <small>{{ "day" if streak == 1 else "days" }}</small></dd>
+            <dd class="sub streak-row" aria-label="Last 14 days">{% for on in last14 %}<i class="{{ 'on' if on }}{{ ' today' if loop.last }}"></i>{% endfor %}</dd></div>
+        </dl>
+
+      {% elif w == "courses" %}
+        {% if courses %}
+        <div class="course-grid" id="courses">
+          {% for c in courses %}
+          <a class="glass course-card" href="/courses/{{ c.course.id }}">
+            <div class="course-card-top">
+              <h3>{{ c.course.name }}</h3>
+              {% if c.due + c.fresh %}<span class="pill-count">{{ c.due + c.fresh }} due</span>{% endif %}
+            </div>
+            <p class="meta">{{ c.card }} {{ "card" if c.card == 1 else "cards" }} · {{ c.question }} {{ "question" if c.question == 1 else "questions" }}</p>
+            <div class="bar" role="img" aria-label="{{ c.learned }} of {{ c.total }} learned"><i style="width:{{ (100 * c.learned / c.total) | round | int if c.total else 0 }}%"></i></div>
+            <p class="meta small">{{ c.learned }} of {{ c.total }} learned</p>
+          </a>
+          {% endfor %}
+          <a class="course-add" href="/new">{{ icon("plus") }}<span>Add a course</span></a>
         </div>
+        {% else %}
+        <p class="widget-empty">No courses yet. <a href="/new">Add your first lecture</a>.</p>
+        {% endif %}
+
+      {% elif w == "progress" %}
+        <figure class="globe-wrap">
+          <canvas id="globe" data-total="{{ total }}" data-learned="{{ learned }}" aria-hidden="true"></canvas>
+          <figcaption><b>{{ learned }}</b> of {{ total }} learned<span>Each bright dot is something you know.</span></figcaption>
+        </figure>
+
+      {% elif w == "weak" %}
+        {% if weak %}
+        <ul class="wlist">
+          {% for t in weak %}
+          <li><a href="/tests?course={{ t.course_id }}"><span class="wlist-main"><b>{{ t.topic }}</b><span>{{ t.course }}</span></span><span class="wlist-n">{{ t.missed }} missed</span></a></li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="widget-empty">Topics you miss most in the last 30 days show up here, so you know what to go back to.</p>
+        {% endif %}
+
+      {% elif w == "tests" %}
+        {% if recent_tests %}
+        <ul class="wlist">
+          {% for t in recent_tests %}
+          <li><a href="/tests/{{ t.id }}"><span class="wlist-main"><b>{{ t.label }}</b><span>{{ "Timed" if t.mode == "timed" else "Tutor" }} · {{ t.total }} questions · {{ t.started_at.strftime("%b %-d") }}</span></span><span class="wlist-score">{{ (100 * (t.correct or 0) / t.total) | round | int if t.total else 0 }}%</span></a></li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="widget-empty">Your test scores will collect here.</p>
+        {% endif %}
+        <a class="widget-more" href="/tests">Build a test {{ icon("arrow-right", 15) }}</a>
+
+      {% elif w == "library" %}
+        {% if shelf %}
+        <ul class="wlist">
+          {% for c in shelf %}
+          <li><a href="/library/{{ c.id }}"><span class="wlist-main"><b>{{ c.name }}</b><span>Shared by {{ c.user.name }}</span></span></a></li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="widget-empty">Courses other students share will appear here.</p>
+        {% endif %}
+        <a class="widget-more" href="/library">Browse the library {{ icon("arrow-right", 15) }}</a>
       {% endif %}
-    </div>
-
-    <figure class="globe-wrap rise rise-2">
-      <canvas id="globe" data-total="{{ total }}" data-learned="{{ learned }}" aria-hidden="true"></canvas>
-      <figcaption class="label">Each bright dot is something you've learned · {{ learned }} of {{ total }}</figcaption>
-    </figure>
-
-    <dl class="stats rise rise-3">
-      <div>
-        <dt class="label">Due today</dt>
-        <dd class="big">{{ due + fresh }}</dd>
-        <dd class="sub">{{ due }} review · {{ fresh }} new</dd>
       </div>
-      <div>
-        <dt class="label">Recall</dt>
-        <dd class="big">{% if accuracy is not none %}{{ accuracy }}%{% else %}–{% endif %}</dd>
-        <dd class="sub">{% if answered %}{{ recalled }} of {{ answered }} answers{% else %}No answers yet{% endif %}</dd>
-      </div>
-      <div>
-        <dt class="label">Study streak</dt>
-        <dd class="big">{{ streak }} <small>{{ "day" if streak == 1 else "days" }}</small></dd>
-        <dd class="sub streak-row" aria-label="Last 14 days">{% for on in last14 %}<i class="{{ 'on' if on }}{{ ' today' if loop.last }}"></i>{% endfor %}</dd>
-      </div>
-    </dl>
-  </section>
-
-  <section class="courses" id="courses">
-    <div class="section-head">
-      <h2>Your courses</h2>
-    </div>
-    <div class="course-grid">
-      {% for c in courses %}
-      <a class="glass course-card" href="/courses/{{ c.course.id }}">
-        <div class="course-card-top">
-          <h3>{{ c.course.name }}</h3>
-          {% if c.due + c.fresh %}<span class="pill-count">{{ c.due + c.fresh }} due</span>{% endif %}
-        </div>
-        <p class="meta">{{ c.card }} {{ "card" if c.card == 1 else "cards" }} · {{ c.question }} {{ "question" if c.question == 1 else "questions" }}</p>
-        <div class="bar" role="img" aria-label="{{ c.learned }} of {{ c.total }} learned"><i style="width:{{ (100 * c.learned / c.total) | round | int if c.total else 0 }}%"></i></div>
-        <p class="meta small">{{ c.learned }} of {{ c.total }} learned</p>
-      </a>
-      {% endfor %}
-    </div>
-  </section>
+    </section>
+    {% endfor %}
+  </div>
 </main>
 {% endblock %}
-{% block scripts %}<script src="/static/js/nav.js" defer></script><script src="/static/js/globe.js" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/js/nav.js" defer></script><script src="/static/js/globe.js" defer></script><script src="/static/js/home.js" defer></script>{% endblock %}

@@ -258,7 +258,34 @@ def main(out: Path) -> None:
 
         with _engine(db_url).begin() as conn:
             conn.execute(sql("UPDATE courses SET is_sample = 0"))
-        views["home"] = localise(client.get("/").text, "/")
+        # A few weeks of study history, so the calendar and the home widgets have something to show.
+        import random as _random
+        from datetime import datetime as _dt, timedelta as _td, timezone as _tz
+
+        from sqlalchemy.orm import Session as _Session
+
+        from app import srs as _srs
+        from app.models import Item as _Item, Review as _Review
+
+        _random.seed(4)
+        with _Session(_engine(db_url)) as db:
+            now = _dt.now(_tz.utc)
+            items = list(db.query(_Item).order_by(_Item.id))
+            for back in range(1, 24):
+                if back in (5, 6, 13, 19):
+                    continue  # days off
+                for _ in range(_random.randint(4, 14)):
+                    item = _random.choice(items)
+                    right = _random.random() > (0.5 if item.topic in ("Sciatic nerve", "Gluteal muscles") else 0.12)
+                    db.add(_Review(
+                        user_id=1, item_id=item.id, rating=3 if right else 1, practice=True,
+                        correct=right if item.kind == "question" else None, reviewed_at=now - _td(days=back, hours=2),
+                    ))
+            for n, item in enumerate(items[:6]):  # some already learned, falling due over the coming days
+                _srs.apply_review(item, _srs.GOOD, now - _td(days=6))
+                _srs.apply_review(item, _srs.GOOD, now - _td(days=5))
+                item.due = now + _td(days=[0, 1, 1, 3, 4, 8][n], hours=3)
+            db.commit()
         for tab in ("material", "outline", "cards", "questions"):
             views[f"course-{tab}"] = localise(client.get(f"/courses/1?tab={tab}").text, "/courses/1")
         views["new"] = localise(client.get("/new").text, "/new")
@@ -306,6 +333,7 @@ def main(out: Path) -> None:
             first = db.query(Course).filter(Course.shared_at.is_not(None)).order_by(Course.id).first().id
         views["library"] = localise(client.get("/library").text, "/library")
         views["library-course"] = localise(client.get(f"/library/{first}").text, f"/library/{first}")
+        views["home"] = localise(client.get("/").text, "/")  # last, so its widgets see the tests and the library
     for name, html in views.items():
         (out / f"{name}.html").write_text(html)
     (out / "preview-data.js").write_text("window.QBANK_PREVIEW = " + json.dumps(data) + ";\n")

@@ -88,6 +88,38 @@ def week_ranges(weeks: list[int]) -> str:
     return ("Week " if len(weeks) == 1 else "Weeks ") + ", ".join(runs)
 
 
+# Home page widgets, in their default order. "wide" ones span two columns to begin with.
+WIDGETS = {
+    "next": "Up next",
+    "calendar": "Calendar",
+    "numbers": "Today's numbers",
+    "courses": "Your courses",
+    "progress": "Progress",
+    "weak": "Needs another look",
+    "tests": "Recent tests",
+    "library": "New in the library",
+}
+WIDE_BY_DEFAULT = ["calendar"]
+
+
+class HomeLayout(BaseModel):
+    order: list[str] = []
+    hidden: list[str] = []
+    wide: list[str] = []
+
+
+def home_layout(saved: dict | None) -> dict:
+    """The student's saved layout, tolerant of widgets added or removed since they saved it."""
+    saved = saved or {}
+    order = [w for w in saved.get("order", []) if w in WIDGETS]
+    order += [w for w in WIDGETS if w not in order]
+    return {
+        "order": list(dict.fromkeys(order)),
+        "hidden": [w for w in saved.get("hidden", []) if w in WIDGETS],
+        "wide": [w for w in saved.get("wide", WIDE_BY_DEFAULT) if w in WIDGETS],
+    }
+
+
 class ChoiceEdit(BaseModel):
     text: str
     why: str = ""
@@ -471,7 +503,72 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
             last14=last14,
             today=(now - timedelta(minutes=tzo)).strftime("%a, %b %-d, %Y"),
             entering=bool(request.session.pop("entering", False)),
+            layout=home_layout(user.home),
+            widgets=WIDGETS,
+            calendar=calendar_data(db, user, now, tzo),
+            weak=weak_topics(db, user, now),
+            recent_tests=list(
+                db.scalars(
+                    select(Test).where(Test.user_id == user.id, Test.finished_at.is_not(None))
+                    .order_by(Test.id.desc()).limit(4)
+                )
+            ),
+            shelf=list(
+                db.scalars(
+                    select(Course).where(Course.shared_at.is_not(None), Course.user_id != user.id)
+                    .order_by(Course.shared_at.desc()).limit(3)
+                )
+            ),
         )
+
+    def calendar_data(db: Session, user: User, now: datetime, tzo: int) -> dict:
+        """Per local day: how much was answered (past) and how much falls due (ahead)."""
+        local = lambda moment: (moment - timedelta(minutes=tzo)).date().isoformat()
+        studied: dict[str, int] = {}
+        for (when,) in db.execute(
+            select(Review.reviewed_at).where(Review.user_id == user.id, Review.reviewed_at >= now - timedelta(days=200))
+        ):
+            studied[local(when)] = studied.get(local(when), 0) + 1
+        due: dict[str, int] = {}
+        today = local(now)
+        for (when,) in db.execute(
+            select(Item.due).join(Course).where(
+                Course.user_id == user.id, Item.state != "new", Item.suspended.is_(False), Item.due.is_not(None),
+                Item.due <= now + timedelta(days=120),
+            )
+        ):
+            day = max(local(when), today)  # anything overdue is due today
+            due[day] = due.get(day, 0) + 1
+        return {"today": today, "studied": studied, "due": due}
+
+    def weak_topics(db: Session, user: User, now: datetime) -> list[dict]:
+        """Topics missed most in the last 30 days."""
+        missed = func.count(Review.id)
+        rows = db.execute(
+            select(Item.topic, Course.id, Course.name, missed)
+            .join(Item, Review.item_id == Item.id)
+            .join(Course, Item.course_id == Course.id)
+            .where(
+                Review.user_id == user.id, Review.reviewed_at >= now - timedelta(days=30), Item.topic != "",
+                (Review.correct.is_(False)) | (Review.correct.is_(None) & (Review.rating == srs.AGAIN)),
+            )
+            .group_by(Item.topic, Course.id, Course.name)
+            .order_by(missed.desc(), Item.topic)
+            .limit(5)
+        ).all()
+        return [{"topic": t, "course_id": cid, "course": name, "missed": n} for t, cid, name, n in rows]
+
+    @app.put("/api/home")
+    def api_home_layout(body: HomeLayout, user: User = Depends(current_user), db: Session = Depends(get_db)):
+        user.home = home_layout(body.model_dump())
+        db.commit()
+        return {"ok": True, **user.home}
+
+    @app.post("/home/reset")
+    def reset_home_layout(user: User = Depends(current_user), db: Session = Depends(get_db)):
+        user.home = None
+        db.commit()
+        return RedirectResponse("/", status_code=303)
 
     @app.post("/courses")
     def create_course(name: str = Form(...), user: User = Depends(current_user), db: Session = Depends(get_db)):

@@ -45,6 +45,8 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     name: Mapped[str] = mapped_column(String(80))
     password_hash: Mapped[str] = mapped_column(String(255))
+    # Home page widgets: {"order": [...], "hidden": [...], "wide": [...]}; null = the default layout.
+    home: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
     courses: Mapped[list[Course]] = relationship(back_populates="user", cascade="all, delete-orphan")
@@ -164,6 +166,7 @@ class Test(Base):
 # Columns added after the first release. create_all() makes new tables but won't alter old ones.
 _ADDED_COLUMNS = {
     "sources": {"week": "INTEGER", "opened_at": "DATETIME"},
+    "users": {"home": "JSON"},
     "courses": {"shared_at": "DATETIME", "description": "TEXT", "copied_from_id": "INTEGER"},
 }
 
