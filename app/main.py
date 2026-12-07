@@ -566,6 +566,8 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
             "home.html",
             user=user,
             nav=nav,
+            accept=",".join(sorted(ingest.SUPPORTED)),
+            can_generate=config.generation_configured() or generator is not None,
             greeting=greeting,
             courses=cards,
             due=due_all,

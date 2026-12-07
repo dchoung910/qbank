@@ -87,6 +87,7 @@ SHIM = r"""
     if (action === "/login" || action === "/signup") return go("home.html");
     if (action === "/tests" || /\/redo$/.test(action)) return go("test.html");
     if (action === "/library") return go("library.html");
+    if (action === "/new") return go("course-material.html");
     toast(SAVED);
     var busy = document.getElementById("drop-busy");
     if (busy && !busy.hidden) setTimeout(function () { location.reload(); }, 1600);

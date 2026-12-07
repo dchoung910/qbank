@@ -294,3 +294,62 @@
     save();
   });
 })();
+
+// ---------------------------------------------------------------- new-course drop zone
+// Drop or choose files, name the course, go. Everything is posted to /new in one step.
+(function () {
+  "use strict";
+  const zone = document.getElementById("home-drop");
+  if (!zone) return;
+  const input = document.getElementById("home-files");
+  const empty = document.getElementById("home-drop-empty");
+  const ready = document.getElementById("home-drop-ready");
+  const list = document.getElementById("home-drop-list");
+  const count = document.getElementById("home-drop-count");
+  const name = document.getElementById("home-course-name");
+  const busy = document.getElementById("home-drop-busy");
+
+  // A sensible first guess at the course name, from the first file's name.
+  function guess(file) {
+    return file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ")
+      .replace(/\b(week|wk|lecture|lec)\s*\d+\b/gi, "").replace(/\s+/g, " ").trim().slice(0, 120);
+  }
+  function show() {
+    const files = Array.from(input.files);
+    const has = files.length > 0;
+    empty.hidden = has;
+    ready.hidden = !has;
+    zone.classList.toggle("ready", has);
+    if (!has) return;
+    count.textContent = files.length + (files.length === 1 ? " file ready" : " files ready");
+    list.textContent = "";
+    files.forEach((f) => { const li = document.createElement("li"); li.textContent = f.name; list.appendChild(li); });
+    if (!name.value) name.value = guess(files[0]);
+    name.focus();
+    name.select();
+  }
+  zone.addEventListener("click", (e) => {
+    if (zone.classList.contains("ready") || e.target.closest("a")) return;
+    input.click();
+  });
+  input.addEventListener("change", show);
+  ["dragenter", "dragover"].forEach((type) => zone.addEventListener(type, (e) => {
+    e.preventDefault();
+    zone.classList.add("over");
+  }));
+  ["dragleave", "drop"].forEach((type) => zone.addEventListener(type, (e) => {
+    e.preventDefault();
+    zone.classList.remove("over");
+  }));
+  zone.addEventListener("drop", (e) => {
+    if (!e.dataTransfer || !e.dataTransfer.files.length) return;
+    input.files = e.dataTransfer.files;
+    show();
+  });
+  document.getElementById("home-drop-cancel").addEventListener("click", () => {
+    input.value = "";
+    name.value = "";
+    show();
+  });
+  zone.addEventListener("submit", () => { busy.hidden = false; });
+})();

@@ -427,3 +427,13 @@ def test_quick_tests_and_history(signed_in):
     missed = c.post("/tests", data={"quick": "missed"}, follow_redirects=False).headers["location"]
     items = c.get("/api" + missed).json()["items"]
     assert [i["id"] for i in items] == [first["id"]]
+
+
+def test_home_drop_zone_starts_a_course(signed_in):
+    c = signed_in
+    page = html.unescape(c.get("/").text)
+    assert "Drop a lecture here to start a new course" in page and 'action="/new"' in page
+    r = c.post("/new", data={"course_name": "Histology"}, files={"files": ("epithelium.txt", b"Simple squamous epithelium lines the alveoli. " * 30)},
+               follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"].startswith("/courses/")
+    assert "Histology" in html.unescape(c.get(r.headers["location"]).text)

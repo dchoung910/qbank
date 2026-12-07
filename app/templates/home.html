@@ -37,6 +37,36 @@
     {% endif %}
   </section>
 
+  <form class="drop home-drop rise" id="home-drop" method="post" action="/new" enctype="multipart/form-data">
+    <input type="file" id="home-files" name="files" multiple accept="{{ accept }}" hidden>
+    <div class="home-drop-empty" id="home-drop-empty">
+      <span class="drop-icon">{{ icon("upload", 26) }}</span>
+      <h2>Drop a lecture here to start a new course</h2>
+      <p>PDF, PowerPoint, Word or text, as many files as you like. You'll get an outline, flashcards and board-style questions.</p>
+      <div class="drop-actions">
+        <button class="btn btn-pill" type="button" id="home-choose">Choose files</button>
+        <a class="text-link" href="/new">or paste text</a>
+      </div>
+    </div>
+    <div class="home-drop-ready" id="home-drop-ready" hidden>
+      <p class="label" id="home-drop-count"></p>
+      <ul id="home-drop-list"></ul>
+      <div class="home-drop-name">
+        <label class="label" for="home-course-name">Course name</label>
+        <input id="home-course-name" name="course_name" maxlength="120" autocomplete="off" placeholder="e.g. Musculoskeletal" required>
+      </div>
+      <div class="drop-actions">
+        <button class="btn btn-pill btn-lg" type="submit">{{ icon("sparkles", 18) }} Make course</button>
+        <button class="text-link" type="button" id="home-drop-cancel">Cancel</button>
+        <a class="text-link" href="/new">Add to an existing course instead</a>
+      </div>
+    </div>
+    <p class="drop-busy" id="home-drop-busy" hidden>{{ icon("loader-circle", 18) }} <span>Uploading…</span></p>
+    {% if not can_generate %}
+    <p class="drop-note">{{ icon("triangle-alert", 16) }} <span>Generation isn't connected yet. Add a Claude API key (<code>ANTHROPIC_API_KEY</code>) to turn material into cards and questions.</span></p>
+    {% endif %}
+  </form>
+
   <div class="home-top">
     <h2 class="label">Your lab</h2>
     <button class="link-btn customise" type="button" id="customise" aria-pressed="false" aria-controls="edit-bar">{{ icon("sliders-horizontal", 14) }} <span>Customise</span></button>
