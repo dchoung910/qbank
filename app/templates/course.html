@@ -6,8 +6,7 @@
 
 <main class="course" data-course="{{ course.id }}" data-processing="{{ 'true' if processing else 'false' }}">
   <section class="course-head rise">
-    <p class="label"><a href="/">The lab</a> / Course</p>
-    <h1>{{ course.name }}</h1>
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">The lab</a> <span class="sep" aria-hidden="true">/</span> <h1>{{ course.name }}</h1></nav>
     <p class="lead">
       {{ n_cards }} {{ "card" if n_cards == 1 else "cards" }} · {{ n_questions }} {{ "question" if n_questions == 1 else "questions" }} ·
       {{ course.sources | length }} {{ "lecture" if course.sources | length == 1 else "lectures" }}

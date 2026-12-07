@@ -6,8 +6,7 @@
 
 <main class="course">
   <section class="course-head rise">
-    <p class="label"><a href="/">The lab</a> / <a href="/tests">Tests</a> / Result</p>
-    <h1 class="lecture-title">{{ test.label }}</h1>
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">The lab</a> <span class="sep" aria-hidden="true">/</span> <a href="/tests">Tests</a> <span class="sep" aria-hidden="true">/</span> <h1>{{ test.label }} <span class="crumb-note">result</span></h1></nav>
     <dl class="stats result-stats">
       <div><dt class="label">Score</dt><dd class="big">{{ percent }}%</dd><dd class="sub">{{ test.correct or 0 }} of {{ test.total }} correct</dd></div>
       <div><dt class="label">Missed</dt><dd class="big">{{ missed }}</dd><dd class="sub">including skipped</dd></div>

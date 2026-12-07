@@ -9,10 +9,7 @@
      data-mode="{{ mode }}" data-back="{{ back }}">
   <header class="study-head">
     <div>
-      <p class="label">
-        <a href="/">The lab</a>{% if course %} / <a href="/courses/{{ course.id }}">{{ course.name }}</a>{% endif %}{% if lecture %} / <a href="/lectures/{{ lecture.id }}">{{ lecture.title }}</a>{% endif %}
-      </p>
-      <h1>{{ "Practice" if mode == "practice" else "Today's review" }}</h1>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="/">The lab</a> <span class="sep" aria-hidden="true">/</span> {% if course %}<a href="/courses/{{ course.id }}">{{ course.name }}</a> <span class="sep" aria-hidden="true">/</span> {% endif %}{% if lecture %}<a href="/lectures/{{ lecture.id }}">{{ lecture.title }}</a> <span class="sep" aria-hidden="true">/</span> {% endif %}<h1>{{ "Practice" if mode == "practice" else "Today's review" }}</h1></nav>
     </div>
     <div class="study-meta">
       <p class="label" id="count" aria-live="polite"></p>
