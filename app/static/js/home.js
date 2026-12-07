@@ -6,88 +6,150 @@
   const grid = document.getElementById("cal-grid");
   if (grid) {
     const data = JSON.parse(document.getElementById("cal-data").textContent);
-    const monthEl = document.getElementById("cal-month");
-    const detail = document.getElementById("cal-detail");
-    const ahead = document.getElementById("cal-ahead");
+    const $ = (id) => document.getElementById(id);
+    const monthEl = $("cal-month"), dayEl = $("cal-day"), detail = $("cal-detail"), ahead = $("cal-ahead");
+    const form = $("cal-add"), openBtn = $("cal-add-open"), todayBtn = $("cal-today"), nextEvent = $("next-event");
     const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
     const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-    const iso = (y, m, d) => y + "-" + String(m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0");
-    const [ty, tm, td] = data.today.split("-").map(Number);
-    let year = ty, month = tm - 1, picked = data.today;
-
-    const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
     const KINDS = { exam: "Exam", deadline: "Deadline", other: "Date" };
+    const iso = (y, m, d) => y + "-" + String(m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+    const parts = (key) => key.split("-").map(Number);
     const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
     const eventsOn = (key) => data.events.filter((e) => e.day === key);
-    const dayNumber = (key) => { const [y, m, d] = key.split("-").map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
+    const dueOn = (key) => (key >= data.today && data.due[key]) || 0;
+    const dayNumber = (key) => { const [y, m, d] = parts(key); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
     function countdown(key) {
       const left = dayNumber(key) - dayNumber(data.today);
       return left === 0 ? "today" : left === 1 ? "tomorrow" : left > 0 ? "in " + left + " days" : left === -1 ? "yesterday" : -left + " days ago";
     }
-    const dayName = (key) => {
-      const [y, m, d] = key.split("-").map(Number);
-      return key === data.today ? "Today" : DAYS[new Date(y, m - 1, d).getDay()] + " " + d + " " + MONTHS[m - 1].slice(0, 3);
-    };
-    const eventsEl = document.getElementById("cal-events");
-    const addForm = document.getElementById("cal-add");
-    const addDay = document.getElementById("cal-add-day");
-    const nextEvent = document.getElementById("next-event");
-    function describe(key) {
-      const name = dayName(key);
-      const studied = data.studied[key] || 0, due = data.due[key] || 0;
-      const parts = [];
-      if (studied) parts.push(plural(studied, "answer") + " given");
-      if (due) parts.push(plural(due, "review") + " due");
-      if (!parts.length) parts.push(key < data.today ? "no studying" : "nothing due yet");
-      return "<b>" + name + "</b> " + parts.join(" · ");
+    function dayName(key, short) {
+      const [y, m, d] = parts(key);
+      const name = DAYS[new Date(y, m - 1, d).getDay()];
+      return (short ? name.slice(0, 3) : name) + " " + d + " " + MONTHS[m - 1].slice(0, 3);
     }
+    const [ty, tm] = parts(data.today);
+    let year = ty, month = tm - 1, picked = data.today;
+
+    // One row, used for both the picked day and Coming up, so the marks match the calendar.
+    const row = (kind, main, side, extra) =>
+      '<li><i class="k k-' + kind + '" aria-hidden="true"></i><span class="what">' + main + '</span><span class="when">' + side + "</span>" + (extra || "") + "</li>";
 
     function draw() {
       monthEl.textContent = MONTHS[month] + " " + year;
+      todayBtn.hidden = year === ty && month === tm - 1 && picked === data.today;
       const first = (new Date(year, month, 1).getDay() + 6) % 7; // Monday first
       const days = new Date(year, month + 1, 0).getDate();
       let html = "";
       for (let i = 0; i < first; i++) html += '<span class="cal-day blank" aria-hidden="true"></span>';
       for (let d = 1; d <= days; d++) {
         const key = iso(year, month, d);
-        let cls = "cal-day";
-        const marked = eventsOn(key);
-        if (marked.length) cls += " event";
-        else if (data.studied[key]) cls += " studied";
-        else if (data.due[key] && key >= data.today) cls += " due";
+        const marked = eventsOn(key), due = dueOn(key), studied = data.studied[key] || 0;
+        let cls = "cal-day", says = [];
+        if (marked.length) { cls += " event"; says = says.concat(marked.map((e) => e.title)); }
+        else if (studied) cls += " studied";
+        if (studied) says.push(plural(studied, "answer") + " given");
+        if (due) says.push(plural(due, "review") + " due");
         if (key === data.today) cls += " today";
         html +=
           '<button type="button" class="' + cls + '" data-day="' + key + '" aria-pressed="' + (key === picked) + '"' +
-          (marked.length ? ' title="' + esc(marked.map((e) => e.title).join(", ")) + '"' : "") + ">" +
-          d + (data.due[key] && key >= data.today ? '<i aria-hidden="true"></i>' : "") + "</button>";
+          ' aria-label="' + esc(dayName(key) + (says.length ? ": " + says.join(", ") : "")) + '">' +
+          d + (due ? '<i aria-hidden="true"></i>' : "") + "</button>";
       }
       grid.innerHTML = html;
       showDay();
     }
+
     function showDay() {
-      detail.innerHTML = describe(picked);
-      eventsEl.innerHTML = eventsOn(picked).map((e) =>
-        '<li><span class="pill pill-sun">' + KINDS[e.kind] + "</span><b>" + esc(e.title) + "</b><span>" + countdown(e.day) + "</span>" +
-        '<button type="button" class="icon-btn" data-remove="' + e.id + '" aria-label="Remove ' + esc(e.title) + '">&times;</button></li>').join("");
-      addDay.textContent = "Adds to " + dayName(picked) + ". Pick another day in the calendar to change it.";
+      dayEl.textContent = picked === data.today ? "Today, " + dayName(picked, true) : dayName(picked);
+      const studied = data.studied[picked] || 0, due = dueOn(picked);
+      let html = eventsOn(picked).map((e) =>
+        row("event", "<b>" + esc(e.title) + "</b>", KINDS[e.kind] + " · " + countdown(e.day),
+          '<button type="button" class="icon-btn" data-remove="' + e.id + '" aria-label="Remove ' + esc(e.title) + '">&times;</button>')).join("");
+      if (due) html += row("due", plural(due, "review") + " due", picked === data.today ? '<a href="/study">Start</a>' : countdown(picked));
+      if (studied) html += row("studied", plural(studied, "answer") + " given", "");
+      detail.innerHTML = html || '<li class="none">' + (picked < data.today ? "Nothing studied this day." : "Nothing on this day yet.") + "</li>";
+      form.elements.day.value = picked;
     }
+
     function showAhead() {
       const rows = [];
       data.events.filter((e) => e.day >= data.today).forEach((e) =>
-        rows.push({ day: e.day, first: 0, html: '<li class="is-event"><b>' + esc(e.title) + "</b><span>" + KINDS[e.kind] + " · " + countdown(e.day) + "</span></li>" }));
+        rows.push({ day: e.day, first: 0, html: row("event", "<b>" + esc(e.title) + "</b>", countdown(e.day)) }));
       Object.keys(data.due).filter((k) => k >= data.today).forEach((k) =>
-        rows.push({ day: k, first: 1, html: "<li><b>" + dayName(k) + "</b><span>" + plural(data.due[k], "review") + "</span></li>" }));
+        rows.push({ day: k, first: 1, html: row("due", plural(data.due[k], "review"), countdown(k)) }));
       rows.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : a.first - b.first));
       ahead.innerHTML = rows.length
-        ? rows.slice(0, 6).map((r) => r.html).join("")
-        : "<li>Nothing scheduled yet. Reviews and the dates you add appear here.</li>";
+        ? rows.slice(0, 6).map((r) => r.html.replace("<li>", '<li data-go="' + r.day + '" tabindex="0" role="button">')).join("")
+        : '<li class="none">Nothing scheduled yet. Reviews and the dates you add appear here.</li>';
       const next = data.events.filter((e) => e.day >= data.today)[0];
       if (nextEvent) {
         nextEvent.hidden = !next;
         if (next) nextEvent.innerHTML = KINDS[next.kind] + " coming up<b>" + esc(next.title) + "</b>" + countdown(next.day);
       }
     }
-    eventsEl.addEventListener("click", (e) => {
+
+    function pick(key) {
+      const [y, m] = parts(key);
+      picked = key;
+      year = y;
+      month = m - 1;
+      draw();
+    }
+    grid.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-day]");
+      if (btn) pick(btn.dataset.day);
+    });
+    const go = (e) => {
+      const li = e.target.closest("[data-go]");
+      if (li && (e.type === "click" || e.key === "Enter")) pick(li.dataset.go);
+    };
+    ahead.addEventListener("click", go);
+    ahead.addEventListener("keydown", go);
+    function step(by) {
+      month += by;
+      if (month < 0) { month = 11; year -= 1; }
+      if (month > 11) { month = 0; year += 1; }
+      draw();
+    }
+    $("cal-prev").addEventListener("click", () => step(-1));
+    $("cal-next").addEventListener("click", () => step(1));
+    todayBtn.addEventListener("click", () => pick(data.today));
+
+    // Adding: a button opens a short form that says exactly what will be added and when.
+    function setAdding(on) {
+      form.hidden = !on;
+      openBtn.hidden = on;
+      openBtn.setAttribute("aria-expanded", String(on));
+      if (on) { form.elements.day.value = picked; form.elements.title.focus(); }
+    }
+    openBtn.addEventListener("click", () => setAdding(true));
+    $("cal-add-cancel").addEventListener("click", () => { setAdding(false); openBtn.focus(); });
+    form.elements.day.addEventListener("change", () => {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(form.elements.day.value)) pick(form.elements.day.value);
+    });
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const title = form.elements.title.value.trim();
+      const day = form.elements.day.value;
+      if (!title || !day) return;
+      fetch("/api/events", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: title, kind: form.elements.kind.value, day: day }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((saved) => {
+          if (!saved) return;
+          data.events.push(saved);
+          data.events.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : a.id - b.id));
+          form.elements.title.value = "";
+          setAdding(false);
+          pick(saved.day);
+          showAhead();
+        });
+    });
+    detail.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-remove]");
       if (!btn) return;
       const id = Number(btn.dataset.remove);
@@ -98,40 +160,6 @@
         showAhead();
       });
     });
-    addForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const title = addForm.elements.title.value.trim();
-      if (!title) return;
-      fetch("/api/events", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: title, kind: addForm.elements.kind.value, day: picked }),
-      })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((saved) => {
-          if (!saved) return;
-          data.events.push(saved);
-          data.events.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : a.id - b.id));
-          addForm.elements.title.value = "";
-          draw();
-          showAhead();
-        });
-    });
-    grid.addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-day]");
-      if (!btn) return;
-      picked = btn.dataset.day;
-      grid.querySelectorAll("[data-day]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
-      showDay();
-    });
-    function step(by) {
-      month += by;
-      if (month < 0) { month = 11; year -= 1; }
-      if (month > 11) { month = 0; year += 1; }
-      draw();
-    }
-    document.getElementById("cal-prev").addEventListener("click", () => step(-1));
-    document.getElementById("cal-next").addEventListener("click", () => step(1));
 
     showAhead();
     draw();

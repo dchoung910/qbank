@@ -66,36 +66,46 @@
       {% if w == "calendar" %}
         <div class="cal" id="cal">
           <div class="cal-main">
-            <div class="cal-week" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
-            <div class="cal-grid" id="cal-grid" role="grid" aria-label="Study calendar"></div>
             <div class="cal-nav">
-              <button class="icon-btn" type="button" id="cal-prev" aria-label="Previous month">{{ icon("arrow-left", 18) }}</button>
               <p id="cal-month" aria-live="polite"></p>
+              <button class="link-btn cal-today" type="button" id="cal-today" hidden>Today</button>
+              <button class="icon-btn" type="button" id="cal-prev" aria-label="Previous month">{{ icon("arrow-left", 18) }}</button>
               <button class="icon-btn" type="button" id="cal-next" aria-label="Next month">{{ icon("arrow-right", 18) }}</button>
             </div>
+            <div class="cal-week" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+            <div class="cal-grid" id="cal-grid" role="grid" aria-label="Study calendar"></div>
+            <ul class="cal-legend" aria-label="What the calendar shows">
+              <li><i class="k k-studied"></i> Studied</li>
+              <li><i class="k k-due"></i> Reviews due</li>
+              <li><i class="k k-event"></i> Exam or deadline</li>
+              <li><i class="k k-today"></i> Today</li>
+            </ul>
           </div>
           <div class="cal-side">
-            <p class="cal-detail" id="cal-detail" aria-live="polite"></p>
-            <ul class="cal-events" id="cal-events" aria-label="Exams and deadlines on this day"></ul>
-            <form class="cal-add" id="cal-add" autocomplete="off">
-              <input type="text" name="title" maxlength="120" required placeholder="Add an exam or deadline" aria-label="Name of the exam or deadline" aria-describedby="cal-add-day">
-              <select name="kind" aria-label="Kind">
-                <option value="exam">Exam</option>
-                <option value="deadline">Deadline</option>
-                <option value="other">Other</option>
-              </select>
-              <button class="btn btn-pill btn-sm" type="submit">Add</button>
-              <p class="cal-add-day" id="cal-add-day"></p>
-            </form>
-            <ul class="cal-legend">
-              <li><i class="d studied"></i> Studied</li>
-              <li><i class="d due"></i> Reviews due</li>
-              <li><i class="d event"></i> Exam or deadline</li>
-            </ul>
-            <div class="cal-ahead">
-              <p class="label">Coming up</p>
-              <ul id="cal-ahead"></ul>
-            </div>
+            <section class="cal-picked" aria-live="polite">
+              <h3 id="cal-day"></h3>
+              <ul class="cal-rows" id="cal-detail"></ul>
+              <button class="btn btn-ghost btn-sm cal-add-open" type="button" id="cal-add-open" aria-expanded="false" aria-controls="cal-add">{{ icon("plus", 15) }} Add exam or deadline</button>
+              <form class="cal-add" id="cal-add" autocomplete="off" hidden>
+                <label class="cal-field"><span class="label">What is it?</span>
+                  <input type="text" name="title" maxlength="120" required placeholder="e.g. Block 2 exam"></label>
+                <label class="cal-field"><span class="label">When?</span>
+                  <input type="date" name="day" required></label>
+                <fieldset class="cal-kinds"><legend class="sr-only">Kind</legend>
+                  <label><input type="radio" name="kind" value="exam" checked><span>Exam</span></label>
+                  <label><input type="radio" name="kind" value="deadline"><span>Deadline</span></label>
+                  <label><input type="radio" name="kind" value="other"><span>Other</span></label>
+                </fieldset>
+                <div class="cal-add-actions">
+                  <button class="btn btn-pill btn-sm" type="submit">Add to calendar</button>
+                  <button class="link-btn" type="button" id="cal-add-cancel">Cancel</button>
+                </div>
+              </form>
+            </section>
+            <section class="cal-ahead">
+              <h3 class="label">Coming up</h3>
+              <ul class="cal-rows" id="cal-ahead"></ul>
+            </section>
           </div>
         </div>
         <script type="application/json" id="cal-data">{{ calendar | tojson }}</script>
