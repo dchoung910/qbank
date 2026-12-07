@@ -1,4 +1,4 @@
-// New study material: the whole page is a drop target.
+// New course: the whole page is a drop target.
 (function () {
   "use strict";
   const form = document.getElementById("new-form");

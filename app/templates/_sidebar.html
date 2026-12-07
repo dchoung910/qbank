@@ -58,5 +58,5 @@
     <div class="search-results" id="search-results" role="listbox" hidden></div>
     <script type="application/json" id="search-data">{{ {"courses": nav.courses | map(attribute="name") | list, "ids": nav.courses | map(attribute="id") | list, "lectures": nav.lectures} | tojson }}</script>
   </div>
-  <a class="btn btn-pill top-new" href="/new" {% if nav.active == "new" %}aria-current="page"{% endif %}>{{ icon("plus", 16) }} <span>New study material</span></a>
+  <a class="btn btn-pill top-new" href="/new" {% if nav.active == "new" %}aria-current="page"{% endif %}>{{ icon("plus", 16) }} <span>New course</span></a>
 </header>
