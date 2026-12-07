@@ -68,11 +68,17 @@ strong,b{font-weight:600}
 /* The laboratory: a lit room at night. A faint drafting grid, light falling from above, dark at the edges. */
 body.world{color:var(--paper);min-height:100vh;color-scheme:dark;background-color:var(--world);
   background-image:
+    radial-gradient(circle,rgba(246,236,201,.13) 1px,transparent 1.4px),
+    radial-gradient(ellipse at 50% 35%,#171715 0%,#0d0d0c 62%,#060606 100%);
+  background-size:16px 16px,auto;background-attachment:fixed}
+/* Home alone gets the blue glow. */
+body.world:has(> main.home){
+  background-image:
     radial-gradient(1200px 700px at 76% -10%,rgba(72,128,240,.30),rgba(72,128,240,.08) 45%,transparent 68%),
     radial-gradient(900px 600px at 8% 108%,rgba(72,128,240,.14),transparent 62%),
     radial-gradient(circle,rgba(246,236,201,.13) 1px,transparent 1.4px),
     radial-gradient(ellipse at 50% 35%,#171715 0%,#0d0d0c 62%,#060606 100%);
-  background-size:auto,auto,16px 16px,auto;background-attachment:fixed}
+  background-size:auto,auto,16px 16px,auto}
 /* Arriving after sign-in: the lights come on, once. */
 @keyframes lights{0%{opacity:1}10%{opacity:.78}16%{opacity:.96}28%{opacity:.6}34%{opacity:.8}100%{opacity:0}}
 body.entering::after{content:"";position:fixed;inset:0;z-index:100;background:#000;pointer-events:none;animation:lights 2.2s var(--ease) forwards}
