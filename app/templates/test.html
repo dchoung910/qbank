@@ -7,7 +7,7 @@
 <main class="study" id="test" data-test="{{ test.id }}" data-mode="{{ test.mode }}">
   <header class="study-head">
     <div>
-      <nav class="crumbs" aria-label="Breadcrumb"><a href="/">The lab</a> <span class="sep" aria-hidden="true">/</span> <a href="/tests">Tests</a> <span class="sep" aria-hidden="true">/</span> <h1>{{ test.label }} <span class="crumb-note">{{ "timed" if test.mode == "timed" else "tutor" }}</span></h1></nav>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span class="sep" aria-hidden="true">/</span> <a href="/tests">Tests</a> <span class="sep" aria-hidden="true">/</span> <h1>{{ test.label }} <span class="crumb-note">{{ "timed" if test.mode == "timed" else "tutor" }}</span></h1></nav>
     </div>
     <div class="study-meta">
       {% if test.mode == "timed" %}<p class="clock" id="clock" aria-label="Time left">{{ icon("timer", 18) }} <span>–:––</span></p>{% endif %}

@@ -6,7 +6,7 @@
 
 <main class="course">
   <section class="course-head rise">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">The lab</a> <span class="sep" aria-hidden="true">/</span> <a href="/library">The library</a> <span class="sep" aria-hidden="true">/</span> <h1>{{ course.name }}</h1></nav>
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span class="sep" aria-hidden="true">/</span> <a href="/library">The library</a> <span class="sep" aria-hidden="true">/</span> <h1>{{ course.name }}</h1></nav>
     <p class="lead">{% if yours %}Shared by you{% else %}Shared by {{ course.user.name }}{% endif %}</p>
     {% if course.description %}<p class="lead">{{ course.description }}</p>{% endif %}
     <p class="lead">{{ lectures | length }} {{ "lecture" if lectures | length == 1 else "lectures" }} · {{ n_cards }} cards · {{ n_questions }} questions{% if copies %} · {{ copies }} {{ "copy" if copies == 1 else "copies" }} taken{% endif %}</p>

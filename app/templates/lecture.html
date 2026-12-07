@@ -6,7 +6,7 @@
 
 <main class="course">
   <section class="course-head rise">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">The lab</a> <span class="sep" aria-hidden="true">/</span> <a href="/courses/{{ course.id }}">{{ course.name }}</a> <span class="sep" aria-hidden="true">/</span> {% if source.week %}<span>Week {{ source.week }}</span> <span class="sep" aria-hidden="true">/</span> {% endif %}<h1>{{ source.title }}</h1></nav>
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span class="sep" aria-hidden="true">/</span> <a href="/courses/{{ course.id }}">{{ course.name }}</a> <span class="sep" aria-hidden="true">/</span> {% if source.week %}<span>Week {{ source.week }}</span> <span class="sep" aria-hidden="true">/</span> {% endif %}<h1>{{ source.title }}</h1></nav>
     <p class="lead">{{ cards | length }} {{ "card" if cards | length == 1 else "cards" }} · {{ questions | length }} {{ "question" if questions | length == 1 else "questions" }}{% if source.filename %} · {{ source.filename }}{% endif %}</p>
     <div class="hero-actions">
       {% if due %}
