@@ -77,11 +77,8 @@
     <a href="?tab=cards" {% if tab == "cards" %}aria-current="page"{% endif %}>Cards <span>{{ n_cards }}</span></a>
     <a href="?tab=questions" {% if tab == "questions" %}aria-current="page"{% endif %}>Questions <span>{{ n_questions }}</span></a>
     </nav>
-    {% if course.sources and tab != "material" %}
-    <button class="btn btn-ghost btn-sm" type="button" id="add-lecture">{{ icon("plus", 15) }} Add material</button>
-    {% endif %}
   </div>
-  <form class="drop{% if not course.sources %} drop-big{% else %} drop-slim{% endif %}" id="drop"{% if tab != "material" and course.sources %} hidden{% endif %} method="post" action="/courses/{{ course.id }}/sources" enctype="multipart/form-data">
+  <form class="drop{% if not course.sources %} drop-big{% else %} drop-slim{% endif %}" id="drop" method="post" action="/courses/{{ course.id }}/sources" enctype="multipart/form-data">
     <input type="file" id="file-input" name="files" multiple accept="{{ accept }}" hidden>
     <div class="drop-main" id="drop-main">
       <span class="drop-icon">{{ icon("upload", 22) }}</span>
