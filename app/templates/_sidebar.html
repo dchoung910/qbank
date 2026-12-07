@@ -36,14 +36,7 @@
   </nav>
 
   <div class="side-bottom">
-    <details class="side-new" id="new-course">
-      <summary class="btn btn-solid">{{ icon("plus", 16) }} New course</summary>
-      <form method="post" action="/courses">
-        <label class="sr-only" for="side-course-name">Course name</label>
-        <input id="side-course-name" name="name" placeholder="e.g. Musculoskeletal" required maxlength="120" autocomplete="off">
-        <button class="btn btn-ghost btn-sm" type="submit">Create</button>
-      </form>
-    </details>
+    <a class="btn btn-solid side-new" href="/new" {% if nav.active == "new" %}aria-current="page"{% endif %}>{{ icon("plus", 16) }} New study material</a>
     <div class="side-user">
       <span class="label who">{{ user.name }}</span>
       <form method="post" action="/logout"><button class="link-btn" type="submit">Sign out</button></form>

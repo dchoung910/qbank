@@ -104,10 +104,12 @@
     setActions(
       '<div class="ratings" role="group" aria-label="How well did you remember?">' + buttons + "</div>" +
         '<div class="hint-row"><span>Keys <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> · the time is when you\'ll see it next</span>' +
-        '<button class="link-btn" type="button" id="remove">Remove this card</button></div>'
+        '<span class="hint-links"><button class="link-btn" type="button" id="edit">Edit</button>' +
+        '<button class="link-btn" type="button" id="remove">Remove</button></span></div>'
     );
     actions.querySelectorAll("[data-rating]").forEach((b) => b.addEventListener("click", () => rate(Number(b.dataset.rating))));
     document.getElementById("remove").addEventListener("click", removeCurrent);
+    document.getElementById("edit").addEventListener("click", editCurrent);
     actions.querySelector(".rating.good").focus({ preventScroll: true });
   }
 
@@ -189,8 +191,15 @@
     const guess =
       correct && !practice
         ? '<button class="btn btn-quiet" id="guess" type="button" aria-pressed="false">I guessed <kbd>G</kbd></button>'
-        : "<span></span>";
-    setActions(guess + '<button class="btn btn-main" id="next" type="button">Next ' + icon("icon-arrow") + "</button>");
+        : "";
+    setActions(
+      '<span class="answered-left">' + guess +
+        '<span class="hint-links"><button class="link-btn" type="button" id="edit">Edit</button>' +
+        '<button class="link-btn" type="button" id="remove">Remove</button></span></span>' +
+        '<button class="btn btn-main" id="next" type="button">Next ' + icon("icon-arrow") + "</button>"
+    );
+    document.getElementById("edit").addEventListener("click", editCurrent);
+    document.getElementById("remove").addEventListener("click", removeCurrent);
     const guessBtn = document.getElementById("guess");
     if (guessBtn) guessBtn.addEventListener("click", toggleGuess);
     document.getElementById("next").addEventListener("click", next);
@@ -246,9 +255,39 @@
     total += 1;
   }
 
+  // Fix the item on screen, then show it again exactly where the student was.
+  function editCurrent() {
+    if (!current || busy) return;
+    const item = current;
+    const wasAnswered = phase === "answered";
+    const chosen = item.chosen;
+    const unsure = pending ? pending.unsure : false;
+    phase = "editing";
+    window.QBankEdit.open(item, (updated) => {
+      item.payload = updated.payload;
+      item.topic = updated.topic;
+      restore();
+    }, restore);
+    function restore() {
+      if (current !== item) return;
+      if (item.kind === "card") {
+        showCard(item);
+        reveal();
+      } else {
+        showQuestion(item);
+        if (wasAnswered && chosen != null) {
+          select(Math.min(chosen, item.payload.choices.length - 1));
+          submit();
+          if (unsure) toggleGuess();
+        }
+      }
+    }
+  }
+
   async function removeCurrent() {
     if (busy || !current) return;
-    if (!confirm("Remove this card from the course for good?")) return;
+    if (!confirm("Remove this " + (current.kind === "card" ? "card" : "question") + " from the course for good?")) return;
+    pending = null;
     busy = true;
     try {
       await post("/api/items/" + current.id + "/delete");

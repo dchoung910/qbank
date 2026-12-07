@@ -60,6 +60,21 @@ class ReviewIn(BaseModel):
     practice: bool = False  # log only; leave the schedule alone
 
 
+class ChoiceEdit(BaseModel):
+    text: str
+    why: str = ""
+
+
+class ItemEdit(BaseModel):
+    topic: str | None = None
+    front: str | None = None
+    back: str | None = None
+    stem: str | None = None
+    choices: list[ChoiceEdit] | None = None
+    answer: int | None = None
+    explanation: str | None = None
+
+
 def create_app(database_url: str | None = None, generator: generate.Generator | None = None) -> FastAPI:
     engine = make_engine(database_url)
     Base.metadata.create_all(engine)
@@ -419,17 +434,10 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
         db.commit()
         return RedirectResponse("/", status_code=303)
 
-    @app.post("/courses/{course_id}/sources")
-    async def add_sources(
-        course_id: int,
-        background: BackgroundTasks,
-        files: list[UploadFile] = [],
-        text: str = Form(""),
-        title: str = Form(""),
-        user: User = Depends(current_user),
-        db: Session = Depends(get_db),
-    ):
-        course = own_course(db, user, course_id)
+    async def store_material(
+        db: Session, course: Course, files: list[UploadFile], text: str, title: str, background: BackgroundTasks
+    ) -> int:
+        """Save dropped files and pasted text as sources and queue each for generation."""
         created: list[Source] = []
 
         def add(title: str, filename: str | None, body: str, error: str | None = None) -> None:
@@ -475,6 +483,77 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
         for source in created:
             if source.status == "processing":
                 background.add_task(process_source, source.id)
+        return len(created)
+
+    @app.post("/courses/{course_id}/sources")
+    async def add_sources(
+        course_id: int,
+        background: BackgroundTasks,
+        files: list[UploadFile] = [],
+        text: str = Form(""),
+        title: str = Form(""),
+        user: User = Depends(current_user),
+        db: Session = Depends(get_db),
+    ):
+        course = own_course(db, user, course_id)
+        await store_material(db, course, files, text, title, background)
+        return RedirectResponse(f"/courses/{course.id}", status_code=303)
+
+    @app.get("/new", response_class=HTMLResponse)
+    def new_material_page(
+        request: Request,
+        course: int | None = None,
+        user: User = Depends(current_user),
+        db: Session = Depends(get_db),
+    ):
+        nav = nav_context(db, user, datetime.now(timezone.utc), tz_offset(request), "new")
+        selected = course if any(c["id"] == course for c in nav["courses"]) else None
+        return page(
+            request,
+            "new.html",
+            user=user,
+            nav=nav,
+            selected=selected,
+            error=None,
+            can_generate=config.generation_configured() or generator is not None,
+            accept=",".join(sorted(ingest.SUPPORTED)),
+        )
+
+    @app.post("/new")
+    async def new_material(
+        request: Request,
+        background: BackgroundTasks,
+        course_id: str = Form(""),
+        course_name: str = Form(""),
+        files: list[UploadFile] = [],
+        text: str = Form(""),
+        title: str = Form(""),
+        user: User = Depends(current_user),
+        db: Session = Depends(get_db),
+    ):
+        """One step from a file to study material: pick or name a course, drop, go."""
+        has_material = bool(text.strip()) or any(f.filename for f in files)
+        name = course_name.strip()[:120]
+        course = None
+        if course_id.isdigit():
+            course = own_course(db, user, int(course_id))
+        error = None
+        if not has_material:
+            error = "Add a file or paste some text first."
+        elif course is None and not name:
+            error = "Name the course this belongs to."
+        if error:
+            nav = nav_context(db, user, datetime.now(timezone.utc), tz_offset(request), "new")
+            return page(
+                request, "new.html", user=user, nav=nav, selected=course.id if course else None, error=error,
+                can_generate=config.generation_configured() or generator is not None,
+                accept=",".join(sorted(ingest.SUPPORTED)),
+            )
+        if course is None:
+            course = Course(user_id=user.id, name=name)
+            db.add(course)
+            db.flush()
+        await store_material(db, course, files, text, title, background)
         return RedirectResponse(f"/courses/{course.id}", status_code=303)
 
     @app.post("/sources/{source_id}/retry")
@@ -582,6 +661,32 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
             result["preview"] = srs.preview(item, now)
         db.commit()
         return result
+
+    @app.put("/api/items/{item_id}")
+    def api_edit_item(item_id: int, body: ItemEdit, user: User = Depends(current_user), db: Session = Depends(get_db)):
+        """Fix a card or question in place. Its schedule is left alone."""
+        item = own_item(db, user, item_id)
+        if item.kind == "card":
+            if not (body.front and body.front.strip() and body.back and body.back.strip()):
+                raise HTTPException(422, "A card needs a front and a back.")
+            item.payload = {**item.payload, "front": body.front.strip(), "back": body.back.strip()}
+        else:
+            choices = [c for c in (body.choices or []) if c.text.strip()]
+            if not (body.stem and body.stem.strip()) or len(choices) < 2 or len(choices) != len(body.choices or []):
+                raise HTTPException(422, "A question needs a stem and text for every option.")
+            if body.answer is None or not 0 <= body.answer < len(choices):
+                raise HTTPException(422, "Pick which option is correct.")
+            item.payload = {
+                **item.payload,
+                "stem": body.stem.strip(),
+                "choices": [{"text": c.text.strip(), "why": c.why.strip()} for c in choices],
+                "answer": body.answer,
+                "explanation": (body.explanation or "").strip(),
+            }
+        if body.topic is not None:
+            item.topic = body.topic.strip()[:160]
+        db.commit()
+        return {"ok": True, "payload": item.payload, "topic": item.topic}
 
     @app.post("/api/items/{item_id}/delete")
     def api_delete_item(item_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):

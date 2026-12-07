@@ -174,3 +174,40 @@ def test_generation_failure_is_shown_and_can_be_retried(tmp_path):
         assert "Retry" in client.get(f"/courses/{cid}").text
         client.post(f"/sources/{source['id']}/retry")
         assert client.get(f"/api/courses/{cid}/status").json()["sources"][0]["status"] == "ready"
+
+
+def test_new_material_creates_the_course_in_one_step(signed_in):
+    client = signed_in
+    assert "Drop a lecture" in client.get("/new").text
+    r = client.post("/new", data={"course_name": "Renal", "text": NOTES}, follow_redirects=False)
+    cid = course_id(r)
+    assert "Renal" in client.get(f"/courses/{cid}").text
+    assert len(client.get(f"/api/queue?course={cid}").json()["items"]) == 5
+    # Adding to an existing course, and the two things that can be missing.
+    r = client.post("/new", data={"course_id": str(cid), "text": NOTES}, follow_redirects=False)
+    assert course_id(r) == cid
+    assert "Add a file or paste" in client.post("/new", data={"course_id": str(cid)}).text
+    assert "Name the course" in client.post("/new", data={"text": NOTES}).text
+
+
+def test_edit_card_and_question(signed_in):
+    client = signed_in
+    cid = new_course(client)
+    client.post(f"/courses/{cid}/sources", data={"text": NOTES})
+    items = client.get(f"/api/queue?course={cid}").json()["items"]
+    card = next(i for i in items if i["kind"] == "card")
+    question = next(i for i in items if i["kind"] == "question")
+
+    r = client.put(f"/api/items/{card['id']}", json={"front": "New front", "back": "New back", "topic": "Fixed"})
+    assert r.json()["payload"] == {"front": "New front", "back": "New back"}
+    assert client.put(f"/api/items/{card['id']}", json={"front": " ", "back": "x"}).status_code == 422
+
+    choices = [{"text": f"Choice {n}", "why": "because"} for n in range(5)]
+    body = {"stem": "New stem?", "choices": choices, "answer": 4, "explanation": "New."}
+    saved = client.put(f"/api/items/{question['id']}", json=body).json()["payload"]
+    assert saved["answer"] == 4 and saved["difficulty"] == "medium" and saved["stem"] == "New stem?"
+    assert client.post(f"/api/items/{question['id']}/review", json={"choice": 4}).json()["correct"] is True
+    assert client.put(f"/api/items/{question['id']}", json={**body, "answer": 9}).status_code == 422
+
+    page = client.get(f"/courses/{cid}?tab=cards").text
+    assert "New front" in page and "data-edit=" in page

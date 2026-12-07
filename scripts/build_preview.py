@@ -38,7 +38,7 @@ SHIM = r"""
       el.setAttribute("role", "status");
       el.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99;max-width:min(92vw,520px);" +
         "background:#151a24;color:#fff;font:500 14px/1.4 'Instrument Sans',sans-serif;padding:12px 16px;border-radius:8px;" +
-        "box-shadow:0 12px 40px -12px rgba(0,0,0,.5);transition:opacity .2s";
+        "box-shadow:0 12px 40px -12px rgba(0,0,0,.5);transition:opacity .2s;pointer-events:none";
       document.body.appendChild(el);
     }
     el.textContent = text;
@@ -54,6 +54,7 @@ SHIM = r"""
     if (path === "/") return "home.html";
     if (path === "/login") return "login.html";
     if (path === "/signup") return "signup.html";
+    if (path === "/new") return "new.html";
     if (path.indexOf("/courses/") === 0) return "course-" + (tab || "material") + ".html";
     if (path === "/study") return url.searchParams.get("mode") === "practice" ? "practice.html" : "study.html";
     return null;
@@ -122,6 +123,16 @@ SHIM = r"""
       return json(review(Number(m[1]), JSON.parse((options && options.body) || "{}")));
     }
     if (/^\/api\/items\/\d+\/delete/.test(url)) return json({ ok: true });
+    if ((m = url.match(/^\/api\/items\/(\d+)$/))) {
+      var edit = JSON.parse((options && options.body) || "{}");
+      var payload = edit.front != null
+        ? { front: edit.front, back: edit.back }
+        : { stem: edit.stem, choices: edit.choices, answer: edit.answer, explanation: edit.explanation };
+      var known = DATA.due.items.concat(DATA.practice.items).filter(function (i) { return i.id === Number(m[1]); })[0];
+      if (known && known.payload.difficulty) payload.difficulty = known.payload.difficulty;
+      toast("Edited for this preview only; in the real app the change is saved.");
+      return json({ ok: true, payload: payload, topic: edit.topic });
+    }
     return json({ sources: [] });
   };
 })();
@@ -152,6 +163,7 @@ SHELL = """<!DOCTYPE html>
   <span><b>QBank preview</b> · sample data, nothing is saved</span>
   <nav aria-label="Screens">
     <button type="button" data-view="home">Home</button>
+    <button type="button" data-view="new">New material</button>
     <button type="button" data-view="course-material">Course</button>
     <button type="button" data-view="course-outline">Outline</button>
     <button type="button" data-view="study">Study</button>
@@ -224,6 +236,7 @@ def main(out: Path) -> None:
         views["home"] = localise(client.get("/").text, "/")
         for tab in ("material", "outline", "cards", "questions"):
             views[f"course-{tab}"] = localise(client.get(f"/courses/1?tab={tab}").text, "/courses/1")
+        views["new"] = localise(client.get("/new").text, "/new")
         views["study"] = localise(client.get("/study").text, "/study")
         views["practice"] = localise(client.get("/study?mode=practice").text, "/study")
         data = {

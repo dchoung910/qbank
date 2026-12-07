@@ -85,6 +85,15 @@
     })
   );
 
+  // Edit a card or question from the browse lists.
+  document.querySelectorAll("[data-edit]").forEach((btn) =>
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      window.QBankEdit.open(JSON.parse(btn.dataset.edit), () => location.reload());
+    })
+  );
+
   // While something is being written, poll and refresh when it finishes.
   if (main.dataset.processing === "true") {
     const timer = setInterval(async () => {

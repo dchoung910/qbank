@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}New study material · QBank{% endblock %}
+{% block body_class %}world with-side{% endblock %}
+{% block body %}
+{% include "_sidebar.html" %}
+
+<main class="new-page">
+  <form class="new-form" id="new-form" method="post" action="/new" enctype="multipart/form-data">
+    <input type="file" id="file-input" name="files" multiple accept="{{ accept }}" hidden>
+
+    <div class="bigdrop rise" id="bigdrop" role="button" tabindex="0" aria-describedby="bigdrop-help">
+      <div class="bigdrop-empty" id="bigdrop-empty">
+        <span class="bigdrop-icon">{{ icon("upload", 34) }}</span>
+        <h1>Drop a lecture, your notes<br>or a chapter <em>anywhere.</em></h1>
+        <p id="bigdrop-help">PDF, PowerPoint, Word or text, as many files as you like. Or click to choose.</p>
+      </div>
+      <div class="bigdrop-files" id="bigdrop-files" hidden>
+        <p class="label"><span id="file-count"></span> ready</p>
+        <ul id="file-list"></ul>
+        <p class="bigdrop-more">Drop more, or click to add.</p>
+      </div>
+    </div>
+
+    <div class="paste" id="paste" hidden>
+      <label class="label" for="paste-title">Title</label>
+      <input id="paste-title" name="title" placeholder="e.g. Renal physiology, lecture 3" maxlength="200" autocomplete="off">
+      <label class="label" for="paste-text">Text</label>
+      <textarea id="paste-text" name="text" rows="8" placeholder="Paste lecture notes, a transcript, or a section of a textbook."></textarea>
+    </div>
+
+    {% if error %}<p class="form-error" role="alert">{{ icon("triangle-alert", 16) }} {{ error }}</p>{% endif %}
+    {% if not can_generate %}
+    <p class="drop-note">{{ icon("triangle-alert", 16) }} <span>Generation isn't connected yet. Add a Claude API key (<code>ANTHROPIC_API_KEY</code>) to turn material into cards and questions.</span></p>
+    {% endif %}
+
+    <div class="new-bar rise rise-2">
+      <div class="new-course-pick">
+        <label class="label" for="course-id">Add to</label>
+        <select id="course-id" name="course_id">
+          {% for c in nav.courses %}<option value="{{ c.id }}" {% if c.id == selected %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+          <option value="" {% if not nav.courses %}selected{% endif %}>New course…</option>
+        </select>
+        <input id="course-name" name="course_name" placeholder="Course name, e.g. Musculoskeletal" maxlength="120" autocomplete="off" aria-label="New course name" hidden>
+      </div>
+      <button class="text-link" type="button" id="toggle-paste" aria-expanded="false" aria-controls="paste">or paste text</button>
+      <button class="btn btn-pill btn-lg" type="submit" id="make" disabled>{{ icon("sparkles", 18) }} Make study material</button>
+    </div>
+    <p class="drop-busy" id="drop-busy" hidden>{{ icon("loader-circle", 18) }} <span>Uploading…</span></p>
+  </form>
+</main>
+{% endblock %}
+{% block scripts %}<script src="/static/js/nav.js" defer></script><script src="/static/js/new.js" defer></script>{% endblock %}

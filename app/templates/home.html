@@ -23,13 +23,13 @@
       {% elif total %}
         <p class="lead">You're caught up. Nothing is due right now, so add a lecture or practise some questions.</p>
         <div class="hero-actions">
-          <a class="btn btn-pill btn-lg" href="#courses">Go to your courses {{ icon("arrow-right") }}</a>
+          <a class="btn btn-pill btn-lg" href="/new">Add study material {{ icon("arrow-right") }}</a>
           <a class="text-link" href="/study?mode=practice">Practise questions</a>
         </div>
       {% else %}
-        <p class="lead">Make a course, drop in a lecture, and your first cards and questions will be ready in a few minutes.</p>
+        <p class="lead">Drop in a lecture and your first cards and questions will be ready in a few minutes.</p>
         <div class="hero-actions">
-          <a class="btn btn-pill btn-lg" href="#new-course">Make your first course {{ icon("arrow-right") }}</a>
+          <a class="btn btn-pill btn-lg" href="/new">Add your first lecture {{ icon("arrow-right") }}</a>
         </div>
       {% endif %}
     </div>

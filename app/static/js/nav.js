@@ -1,4 +1,4 @@
-// Left menu: course search, the new-course field, and the drawer on small screens.
+// Left menu: course search, and the drawer on small screens.
 (function () {
   "use strict";
   const side = document.getElementById("side");
@@ -21,15 +21,6 @@
     if (e.key !== "Enter") return;
     const first = links.find((l) => !l.hidden);
     if (first) first.click();
-  });
-
-  const fresh = document.getElementById("new-course");
-  fresh.addEventListener("toggle", () => {
-    if (fresh.open) fresh.querySelector("input").focus();
-  });
-  if (location.hash === "#new-course") fresh.open = true;
-  window.addEventListener("hashchange", () => {
-    if (location.hash === "#new-course") fresh.open = true;
   });
 
   const open = document.getElementById("side-open");

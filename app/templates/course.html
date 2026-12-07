@@ -25,7 +25,7 @@
     </div>
   </section>
 
-  <form class="drop rise rise-2" id="drop" method="post" action="/courses/{{ course.id }}/sources" enctype="multipart/form-data">
+  <form class="drop rise rise-2{% if not course.sources %} drop-big{% endif %}" id="drop" method="post" action="/courses/{{ course.id }}/sources" enctype="multipart/form-data">
     <input type="file" id="file-input" name="files" multiple accept="{{ accept }}" hidden>
     <div class="drop-main" id="drop-main">
       <span class="drop-icon">{{ icon("upload", 22) }}</span>
@@ -122,6 +122,7 @@
       </div>
       <div class="row-side">
         <span class="tag">{{ item | when }}</span>
+        <button class="icon-btn" type="button" data-edit='{{ {"id": item.id, "kind": item.kind, "topic": item.topic, "payload": item.payload} | tojson }}' aria-label="Edit">{{ icon("pencil", 16) }}</button>
         <button class="icon-btn" type="button" data-delete="{{ item.id }}" aria-label="Delete this card">{{ icon("trash-2", 16) }}</button>
       </div>
     </article>
@@ -141,7 +142,8 @@
         </div>
         <div class="row-side">
           <span class="tag">{{ item | when }}</span>
-          <button class="icon-btn" type="button" data-delete="{{ item.id }}" aria-label="Delete this question">{{ icon("trash-2", 16) }}</button>
+          <button class="icon-btn" type="button" data-edit='{{ {"id": item.id, "kind": item.kind, "topic": item.topic, "payload": item.payload} | tojson }}' aria-label="Edit">{{ icon("pencil", 16) }}</button>
+        <button class="icon-btn" type="button" data-delete="{{ item.id }}" aria-label="Delete this question">{{ icon("trash-2", 16) }}</button>
         </div>
       </summary>
       <div class="qrow-body">
@@ -172,4 +174,4 @@
   </footer>
 </main>
 {% endblock %}
-{% block scripts %}<script src="/static/js/nav.js" defer></script><script src="/static/js/course.js" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/js/nav.js" defer></script><script src="/static/js/edit.js" defer></script><script src="/static/js/course.js" defer></script>{% endblock %}
