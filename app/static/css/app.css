@@ -177,7 +177,7 @@ a.top-new[aria-current]{background:transparent;color:var(--paper);box-shadow:ins
 }
 
 /* ------------------------------------------------------- new study material */
-.new-page{padding:var(--s5) var(--s6) var(--s6);min-height:100vh;display:flex}
+.new-page{padding:var(--s5) var(--s6) var(--s6);min-height:calc(100vh - 70px);display:flex}
 .new-form{flex:1;display:flex;flex-direction:column;gap:var(--s4);max-width:1240px;margin:0 auto;width:100%}
 .bigdrop{flex:1;min-height:min(62vh,640px);display:grid;place-items:center;text-align:center;cursor:pointer;
   border:1.5px dashed rgba(255,255,255,.42);border-radius:10px;background:var(--glass);padding:var(--s7) var(--s5);
@@ -386,7 +386,11 @@ a.course-card:hover{background:var(--glass-2);border-color:rgba(255,255,255,.3)}
 
 /* -------------------------------------------------------------------- study */
 /* Studying happens on a cream card inside the same dark shell as everything else. */
-.study{width:100%;max-width:960px;margin:0 auto;padding:var(--s6) var(--s5) var(--s6);display:flex;flex-direction:column;gap:var(--s4);min-height:100vh}
+.study{width:100%;max-width:960px;margin:0 auto;padding:var(--s6) var(--s5) var(--s6);display:flex;flex-direction:column;gap:var(--s4);min-height:0}
+/* the review and test pages fill exactly one screen; a long card scrolls inside itself */
+body.with-side:has(> main.study){height:100vh;height:100dvh;overflow:hidden}
+.study-card{min-height:0}
+.study-main{min-height:0;overflow-y:auto;scrollbar-width:thin}
 .study-head{display:flex;justify-content:space-between;align-items:end;gap:var(--s5);flex-wrap:wrap}
 .study-head > div:first-child{min-width:0;display:flex;flex-direction:column;gap:var(--s2)}
 .study-head h1{font-size:clamp(28px,3.4vw,40px);font-weight:400;line-height:1.05;letter-spacing:-.025em;overflow-wrap:anywhere}
@@ -732,6 +736,8 @@ body.widget-open{overflow:hidden}
 }
 @media (max-width:900px){
   body.with-side{display:block}
+  body.with-side:has(> main.study){display:flex;flex-direction:column}
+  body.with-side > main.study{flex:1}
   .top-menu{display:inline-grid}
   .side-toggle{display:none}
   .top-nav{padding:var(--s2) var(--s4)}
