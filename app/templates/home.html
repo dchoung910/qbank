@@ -122,9 +122,12 @@
           {% for c in sort_courses(courses, request) %}
           <a class="glass course-card tone-{{ tone(c.course) }}" href="/courses/{{ c.course.id }}" data-name="{{ c.name | lower }}" data-recent="{{ c.recent }}" data-due="{{ c.due + c.fresh }}" data-new="{{ c.id }}">
             <div class="course-card-top">
-              <h3>{{ c.course.name }}</h3>
-              {% if c.due + c.fresh %}<span class="pill-count">{{ c.due + c.fresh }} due</span>{% endif %}
+              <span class="chip" aria-hidden="true">{{ c.name | replace("Sample: ", "") | first | upper }}</span>
+              {% if c.due + c.fresh %}<span class="state state-due">{{ c.due + c.fresh }} due</span>
+              {% elif c.total %}<span class="state state-ok">{{ icon("check", 13) }} Caught up</span>
+              {% else %}<span class="state">Nothing yet</span>{% endif %}
             </div>
+            <h3>{{ c.course.name }}</h3>
             <p class="meta">{{ c.card }} {{ "card" if c.card == 1 else "cards" }} · {{ c.question }} {{ "question" if c.question == 1 else "questions" }}</p>
             <div class="bar" role="img" aria-label="{{ c.learned }} of {{ c.total }} learned"><i style="width:{{ (100 * c.learned / c.total) | round | int if c.total else 0 }}%"></i></div>
             <p class="meta small">{{ c.learned }} of {{ c.total }} learned</p>

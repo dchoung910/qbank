@@ -139,7 +139,7 @@ a.top-new[aria-current]{background:transparent;color:var(--paper);box-shadow:ins
 .side-link[aria-current] .icon{opacity:1}
 .side-link .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .side-link .n{flex:none;font:600 11px/1 var(--sans);color:var(--h-em);font-variant-numeric:tabular-nums;padding:4px 0;min-width:22px;text-align:center}
-.side-link .n.on{background:var(--sun);color:var(--ink);border-radius:5px;padding:4px 7px}
+.side-link .n.on{background:var(--coral);color:var(--ink);border-radius:5px;padding:4px 7px}
 .side-empty{padding:var(--s2);font-size:13px;color:rgba(255,255,255,.6)}
 .side-bottom{display:flex;flex-direction:column;gap:var(--s3);padding-top:var(--s4);border-top:1px solid var(--glass-line)}
 .side-user{display:flex;justify-content:space-between;align-items:center;padding:var(--s2) var(--s2) 0}
@@ -856,3 +856,17 @@ body.widget-open{overflow:hidden}
 .tone-0{--tone:var(--coral)}.tone-1{--tone:var(--sun)}.tone-2{--tone:var(--sage)}.tone-3{--tone:var(--sky)}
 .course-grid .course-card,.course-grid a.course-card:hover{background:var(--tone,var(--coral))}
 .side-course .chip{background:var(--tone,var(--coral))}
+
+/* Home course cards are neutral. The chip is the course's identity; colour is kept for state:
+   coral = due today, green = caught up. */
+.w-courses .course-card,.w-courses a.course-card:hover{background:rgba(255,255,255,.045);border:1px solid rgba(246,236,201,.14);color:var(--paper)}
+.w-courses a.course-card:hover{border-color:rgba(246,236,201,.4)}
+.w-courses .course-card-top{align-items:center}
+.w-courses .course-card .chip{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--tone,var(--coral));color:var(--ink);font:700 13px/1 var(--sans)}
+.w-courses .course-card h3{font-size:20px}
+.w-courses .course-card .meta{color:rgba(255,255,255,.62)}
+.w-courses .course-card .bar{background:rgba(255,255,255,.14)}
+.w-courses .course-card .bar i{background:var(--paper)}
+.state{display:inline-flex;align-items:center;gap:5px;font:600 12px/1 var(--sans);padding:6px 9px;border-radius:5px;color:rgba(255,255,255,.6);border:1px solid rgba(246,236,201,.18)}
+.state-due{background:var(--coral);border-color:var(--coral);color:var(--ink)}
+.state-ok{color:var(--sage);border-color:color-mix(in srgb,var(--sage) 45%,transparent)}
