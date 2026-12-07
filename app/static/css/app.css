@@ -978,3 +978,9 @@ main.course .course-head{padding-bottom:var(--s5)}
 .tabs a[aria-current]{background:none;color:var(--paper);font-weight:600;border-bottom-color:var(--sky)}
 .tabs a[aria-current] span{background:none;color:rgba(255,255,255,.6)}
 main.course > .course-row{display:block}
+
+/* The study band is the course's summary, not another card: no box, a larger globe and figure. */
+.course-band{background:none;border:0;padding:var(--s3) 0 0;margin-top:var(--s3);backdrop-filter:none;box-shadow:none}
+.course-band .course-progress canvas.globe.mini{width:72px}
+.course-band .course-progress b{font-size:26px;letter-spacing:-.02em}
+.course-band .course-progress span{font-size:14px}
