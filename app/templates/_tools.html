@@ -1,0 +1,44 @@
+{# Question-screen tools: notes for the current question, a calculator and a lab values table. #}
+<div class="tools" id="tools" role="toolbar" aria-label="Tools">
+  <button class="tool" type="button" data-panel="notes" aria-expanded="false" aria-controls="panel-notes" title="Notes for this question (N)">{{ icon("notebook-text", 16) }}<span>Notes</span><i class="tool-dot" hidden></i></button>
+  <button class="tool" type="button" data-panel="calc" aria-expanded="false" aria-controls="panel-calc" title="Calculator">{{ icon("calculator", 16) }}<span>Calculator</span></button>
+  <button class="tool" type="button" data-panel="labs" aria-expanded="false" aria-controls="panel-labs" title="Lab values (L)">{{ icon("flask-conical", 16) }}<span>Lab values</span></button>
+</div>
+
+<section class="tool-panel" id="panel-notes" aria-label="Notes" hidden>
+  <header><h2>Notes</h2><span class="tool-status" id="note-status" aria-live="polite"></span><button class="icon-btn" type="button" data-close aria-label="Close notes">{{ icon("x", 18) }}</button></header>
+  <textarea id="note-text" rows="7" maxlength="4000" placeholder="Your own note on this question. It stays with the question and only you see it."></textarea>
+</section>
+
+<section class="tool-panel" id="panel-calc" aria-label="Calculator" hidden>
+  <header><h2>Calculator</h2><button class="icon-btn" type="button" data-close aria-label="Close calculator">{{ icon("x", 18) }}</button></header>
+  <output class="calc-screen" id="calc-screen" aria-live="polite">0</output>
+  <div class="calc-keys">
+    {% for key, label, kind in [
+      ("clear", "C", "fn"), ("sign", "±", "fn"), ("sqrt", "√", "fn"), ("/", "÷", "op"),
+      ("7", "7", ""), ("8", "8", ""), ("9", "9", ""), ("*", "×", "op"),
+      ("4", "4", ""), ("5", "5", ""), ("6", "6", ""), ("-", "−", "op"),
+      ("1", "1", ""), ("2", "2", ""), ("3", "3", ""), ("+", "+", "op"),
+      ("0", "0", ""), (".", ".", ""), ("back", "⌫", "fn"), ("=", "=", "eq")] %}
+    <button type="button" data-key="{{ key }}" class="{{ kind }}"{% if key == "back" %} aria-label="Delete last digit"{% elif key == "sign" %} aria-label="Change sign"{% elif key == "sqrt" %} aria-label="Square root"{% elif key == "clear" %} aria-label="Clear"{% endif %}>{{ label }}</button>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="tool-panel tool-wide" id="panel-labs" aria-label="Lab values" hidden>
+  <header><h2>Lab values</h2><button class="icon-btn" type="button" data-close aria-label="Close lab values">{{ icon("x", 18) }}</button></header>
+  <label class="lab-search"><span class="sr-only">Find a lab value</span>{{ icon("search", 15) }}<input type="search" id="lab-search" placeholder="Find a value, e.g. sodium" autocomplete="off"></label>
+  <div class="lab-tabs" role="tablist">
+    {% for group, rows in LABS %}<button type="button" role="tab" data-lab-tab="{{ loop.index0 }}" aria-selected="{{ 'true' if loop.first else 'false' }}">{{ group }}</button>{% endfor %}
+  </div>
+  <div class="lab-body">
+    {% for group, rows in LABS %}
+    <table class="lab-table" data-lab-group="{{ loop.index0 }}" {% if not loop.first %}hidden{% endif %}>
+      <caption>{{ group }}</caption>
+      <tbody>{% for name, value in rows %}<tr><th scope="row">{{ name }}</th><td>{{ value }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% endfor %}
+    <p class="lab-none" hidden>Nothing matches.</p>
+  </div>
+  <p class="lab-foot">Typical adult reference ranges. Your exam's own table may differ slightly.</p>
+</section>

@@ -229,3 +229,15 @@ html.paper .exam-tab{font-size:15px;color:var(--ink);border:0;padding:3px .4em;b
   background:linear-gradient(transparent 14%,var(--sun) 14%,var(--sun) 86%,transparent 86%);rotate:-.8deg}
 html.paper .exam-topic{border-top:1.5px dashed rgba(var(--w),.3)}
 @media (max-width:900px){html.paper .exam-x{border-left:0;border-top:2px dashed rgba(var(--w),.3)}}
+
+/* question tools */
+html.paper .tool{border:2px solid var(--ink);background:#fff}
+html.paper .tool[aria-expanded="true"]{background:var(--pen);border-color:var(--ink);color:#fff}
+html.paper .tool-dot{background:var(--bad);box-shadow:0 0 0 2px #fff}
+html.paper .tool-panel{border:2px solid var(--ink);box-shadow:6px 6px 0 rgba(42,91,215,.25)}
+html.paper .calc-keys .eq{background:var(--pen);border-color:var(--pen);color:#fff}
+html.paper .calc-keys .op.on{background:var(--pen);border-color:var(--pen)}
+html.paper .lab-tabs button[aria-selected="true"]{background:var(--pen);border-color:var(--pen);color:#fff}
+html.paper .row-note{border-left-color:var(--pen)}
+html.paper .world .tool-panel textarea,html.paper .world .tool-panel input{border:1.5px solid var(--line);box-shadow:none}
+html.paper .world .tool-panel textarea:focus,html.paper .world .tool-panel input:focus{border-color:var(--pen);box-shadow:none}

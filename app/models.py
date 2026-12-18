@@ -127,6 +127,8 @@ class Item(Base):
     reps: Mapped[int] = mapped_column(Integer, default=0)
     lapses: Mapped[int] = mapped_column(Integer, default=0)
     suspended: Mapped[bool] = mapped_column(Boolean, default=False)
+    # The student's own note on this question. Private: never copied through the library.
+    note: Mapped[str | None] = mapped_column(Text, default=None)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
     course: Mapped[Course] = relationship(back_populates="items")
@@ -184,6 +186,7 @@ class Event(Base):
 _ADDED_COLUMNS = {
     "sources": {"week": "INTEGER", "opened_at": "DATETIME"},
     "users": {"home": "JSON"},
+    "items": {"note": "TEXT"},
     "courses": {"shared_at": "DATETIME", "description": "TEXT", "copied_from_id": "INTEGER", "touched_at": "DATETIME",
                 "color": "INTEGER"},
 }

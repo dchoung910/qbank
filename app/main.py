@@ -20,6 +20,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from . import auth, config, generate, ingest, sample, srs
 from .icons import ICONS
+from .labs import LABS
 from .models import Base, Course, course_tone, Event, Item, Review, Source, Test, User, make_engine, make_session_factory, upgrade
 
 log = logging.getLogger("qbank")
@@ -132,6 +133,10 @@ class ChoiceEdit(BaseModel):
     why: str = ""
 
 
+class NoteIn(BaseModel):
+    note: str = ""
+
+
 class ItemEdit(BaseModel):
     topic: str | None = None
     stem: str | None = None
@@ -168,6 +173,7 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
     templates = Jinja2Templates(directory=HERE / "templates")
     templates.env.globals["icon"] = icon
+    templates.env.globals["LABS"] = LABS
     templates.env.filters["md"] = inline_markdown
     templates.env.filters["when"] = when_due
 
@@ -242,6 +248,7 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
             "courseId": item.course_id,
             "isNew": item.state == "new",
             "payload": item.payload,
+            "note": item.note or "",
             "preview": srs.preview(item, now),
         }
 
@@ -1299,6 +1306,14 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
         db.commit()
         return {"ok": True, "payload": item.payload, "topic": item.topic}
 
+    @app.put("/api/items/{item_id}/note")
+    def api_item_note(item_id: int, body: NoteIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+        """Save the student's own note on a question. An empty note clears it."""
+        item = own_item(db, user, item_id)
+        item.note = body.note.strip()[:4000] or None
+        db.commit()
+        return {"ok": True, "note": item.note or ""}
+
     @app.post("/api/items/{item_id}/delete")
     def api_delete_item(item_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
         db.delete(own_item(db, user, item_id))
@@ -1321,7 +1336,7 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
             "answers": test.answers or {},
             "items": [
                 {"id": i, "topic": items[i].topic, "course": items[i].course.name, "kind": "question",
-                 "payload": items[i].payload}
+                 "payload": items[i].payload, "note": items[i].note or ""}
                 for i in test.item_ids if i in items
             ],
         }

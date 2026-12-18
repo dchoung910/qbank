@@ -112,6 +112,7 @@
     }
     html += "</div>";
     stage.innerHTML = html;
+    document.dispatchEvent(new CustomEvent("qbank-item", { detail: item }));
     stage.scrollTop = 0;
     window.scrollTo({ top: 0 });
     stage.querySelectorAll("[data-choice]").forEach((b) => b.addEventListener("click", () => choose(Number(b.dataset.choice))));

@@ -23,6 +23,7 @@
       <p class="study-loading">{{ icon("loader-circle", 20) }} Getting your test ready…</p>
     </div>
     <footer class="study-actions" id="actions"></footer>
+    {% include "_tools.html" %}
   </section>
 </main>
 
@@ -31,4 +32,4 @@
 <template id="icon-arrow">{{ icon("arrow-right", 18) }}</template>
 <template id="icon-back">{{ icon("arrow-left", 18) }}</template>
 {% endblock %}
-{% block scripts %}<script src="/static/js/nav.js" defer></script><script src="/static/js/test.js" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/js/nav.js" defer></script><script src="/static/js/tools.js" defer></script><script src="/static/js/test.js" defer></script>{% endblock %}

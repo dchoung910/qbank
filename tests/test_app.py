@@ -468,3 +468,21 @@ def test_old_flashcards_are_cleared_on_upgrade(signed_in, tmp_path):
     with engine.begin() as conn:
         assert conn.execute(text("SELECT COUNT(*) FROM items")).scalar() == before
         assert conn.execute(text("SELECT COUNT(*) FROM items WHERE kind = 'card'")).scalar() == 0
+
+
+def test_question_tools_and_notes(signed_in):
+    """The question screen carries Notes, Calculator and Lab values; a note is saved per question and stays private."""
+    c = signed_in
+    page = html.unescape(c.get("/study").text)
+    assert 'data-panel="notes"' in page and 'data-panel="calc"' in page and 'data-panel="labs"' in page
+    assert "136–146 mEq/L" in page and "/static/js/tools.js" in page
+    item = c.get("/api/queue").json()["items"][0]
+    assert item["note"] == ""
+    assert c.put(f"/api/items/{item['id']}/note", json={"note": "  IGN = gluteus maximus  "}).json()["note"] == "IGN = gluteus maximus"
+    assert c.get("/api/queue").json()["items"][0]["note"] == "IGN = gluteus maximus"
+    assert "Your note" in html.unescape(c.get("/courses/1?tab=questions").text)
+    url = c.post("/tests", data={"quick": "mixed"}, follow_redirects=False).headers["location"]
+    assert 'data-panel="labs"' in c.get(url).text
+    assert any(i["note"] for i in c.get("/api" + url).json()["items"])
+    assert c.put(f"/api/items/{item['id']}/note", json={"note": " "}).json()["note"] == ""
+    assert c.put("/api/items/99999/note", json={"note": "x"}).status_code == 404

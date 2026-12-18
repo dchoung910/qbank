@@ -152,6 +152,7 @@
       .join("");
     stage.innerHTML = '<div class="exam"><div class="exam-q">' + kicker(item) + '<p class="stem">' + md(item.payload.stem) +
       '</p><ol class="choices">' + choices + "</ol></div></div>";
+    document.dispatchEvent(new CustomEvent("qbank-item", { detail: item }));
     setActions(
       '<span class="hint-row" style="margin:0"><span>Pick with <kbd>A</kbd>–<kbd>E</kbd></span></span>' +
         '<button class="btn btn-main" id="submit" type="button" disabled>Submit <kbd>Enter</kbd></button>'

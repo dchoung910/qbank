@@ -19,5 +19,6 @@
           {% endfor %}
         </ol>
         <p>{{ item.payload.explanation | md }}</p>
+        {% if item.note %}<p class="row-note"><span class="label">Your note</span> {{ item.note }}</p>{% endif %}
       </div>
     </details>
