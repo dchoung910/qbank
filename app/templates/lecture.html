@@ -10,7 +10,7 @@
     <div class="hero-actions">
       {% if due %}
         <a class="btn btn-pill btn-lg" href="/study?lecture={{ source.id }}">Study this lecture · {{ due }} {{ icon("arrow-right") }}</a>
-      {% elif cards or questions %}
+      {% elif questions %}
         <span class="chip-quiet">{{ icon("check", 16) }} Caught up for today</span>
       {% endif %}
       {% if questions %}
@@ -30,13 +30,6 @@
       {% endfor %}
     </article>
   </section>
-
-  {% if cards %}
-  <h2 class="list-head">Cards <span>{{ cards | length }}</span></h2>
-  <section class="sheet" aria-label="Cards">
-    {% for item in cards %}{% include "_card_row.html" %}{% endfor %}
-  </section>
-  {% endif %}
 
   {% if questions %}
   <h2 class="list-head">Questions <span>{{ questions | length }}</span></h2>

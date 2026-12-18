@@ -9,7 +9,7 @@
     <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span class="sep" aria-hidden="true">/</span> <a href="/library">The library</a> <span class="sep" aria-hidden="true">/</span> <h1>{{ course.name }}</h1></nav>
     <p class="lead">{% if yours %}Shared by you{% else %}Shared by {{ course.user.name }}{% endif %}</p>
     {% if course.description %}<p class="lead">{{ course.description }}</p>{% endif %}
-    <p class="lead">{{ lectures | length }} {{ "lecture" if lectures | length == 1 else "lectures" }} · {{ n_cards }} cards · {{ n_questions }} questions{% if copies %} · {{ copies }} {{ "copy" if copies == 1 else "copies" }} taken{% endif %}</p>
+    <p class="lead">{{ lectures | length }} {{ "lecture" if lectures | length == 1 else "lectures" }} · {{ n_questions }} {{ "question" if n_questions == 1 else "questions" }}{% if copies %} · {{ copies }} {{ "copy" if copies == 1 else "copies" }} taken{% endif %}</p>
     <div class="hero-actions">
       {% if yours %}
         <a class="btn btn-pill btn-lg" href="/courses/{{ course.id }}">Open your course {{ icon("arrow-right") }}</a>
@@ -36,27 +36,18 @@
     {% endfor %}
   </section>
 
-  {% if sample_cards or sample_question %}
+  {% if sample_questions %}
   <h2 class="list-head">A sample</h2>
-  <section class="sheet" aria-label="Sample cards and a question">
-    {% for item in sample_cards %}
+  <section class="sheet" aria-label="Sample questions">
+    {% for item in sample_questions %}
     <article class="row">
       <div class="row-main">
-        <p class="row-q">{{ item.payload.front | md }}</p>
-        <p class="row-a">{{ item.payload.back | md }}</p>
+        <p class="row-q">{{ item.payload.stem }}</p>
+        <p class="row-a">{{ item.payload.choices | length }} options, with an explanation for each</p>
       </div>
-      <div class="row-side"><span class="tag">Card</span></div>
+      <div class="row-side"><span class="tag">{{ item.topic or "Question" }}</span></div>
     </article>
     {% endfor %}
-    {% if sample_question %}
-    <article class="row">
-      <div class="row-main">
-        <p class="row-q">{{ sample_question.payload.stem }}</p>
-        <p class="row-a">{{ sample_question.payload.choices | length }} options, with an explanation for each</p>
-      </div>
-      <div class="row-side"><span class="tag">Question</span></div>
-    </article>
-    {% endif %}
   </section>
   {% endif %}
 </main>

@@ -54,9 +54,8 @@ class NotSignedIn(Exception):
 
 
 class ReviewIn(BaseModel):
-    rating: int | None = None  # cards: 1-4
-    choice: int | None = None  # questions: index of the chosen option
-    unsure: bool = False  # questions: right, but it was a guess
+    choice: int | None = None  # index of the chosen option
+    unsure: bool = False  # right, but it was a guess
     practice: bool = False  # log only; leave the schedule alone
 
 
@@ -135,8 +134,6 @@ class ChoiceEdit(BaseModel):
 
 class ItemEdit(BaseModel):
     topic: str | None = None
-    front: str | None = None
-    back: str | None = None
     stem: str | None = None
     choices: list[ChoiceEdit] | None = None
     answer: int | None = None
@@ -249,16 +246,17 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
         }
 
     def kind_counts(db: Session, course_ids: list[int]) -> dict[int, dict[str, int]]:
-        out = {cid: {"card": 0, "question": 0, "learned": 0} for cid in course_ids}
+        """Per course: how many questions it has and how many have been studied at least once."""
+        out = {cid: {"question": 0, "learned": 0} for cid in course_ids}
         if not course_ids:
             return out
         rows = db.execute(
-            select(Item.course_id, Item.kind, Item.state != "new", func.count(Item.id))
+            select(Item.course_id, Item.state != "new", func.count(Item.id))
             .where(Item.course_id.in_(course_ids))
-            .group_by(Item.course_id, Item.kind, Item.state != "new")
+            .group_by(Item.course_id, Item.state != "new")
         )
-        for course_id, kind, learned, n in rows:
-            out[course_id][kind] += n
+        for course_id, learned, n in rows:
+            out[course_id]["question"] += n
             if learned:
                 out[course_id]["learned"] += n
         return out
@@ -274,7 +272,7 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
             rows.append(
                 {"id": course.id, "name": course.name, "course": course, "due": due + fresh, "due_only": due,
                  "recent": int((course.touched_at or course.created_at).timestamp() * 1000),
-                 "fresh": fresh, **k, "total": k["card"] + k["question"]}
+                 "fresh": fresh, **k, "total": k["question"]}
             )
         due_all, fresh_all = srs.counts(db, user.id, None, now, config.NEW_PER_DAY, tzo)
         # Recent: lectures by when they were last opened, or added if never opened.
@@ -443,16 +441,6 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
             source.outline = [s.model_dump() for s in study.outline]
             for item in list(source.items):  # a retry replaces earlier output
                 db.delete(item)
-            for card in study.cards:
-                db.add(
-                    Item(
-                        course_id=source.course_id,
-                        source_id=source.id,
-                        kind="card",
-                        topic=card.topic[:160],
-                        payload={"front": card.front, "back": card.back},
-                    )
-                )
             for q in study.questions:
                 db.add(
                     Item(
@@ -701,22 +689,15 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
         now = datetime.now(timezone.utc)
         due, fresh = srs.counts(db, user.id, course.id, now, config.NEW_PER_DAY, tz_offset(request))
         k = kind_counts(db, [course.id])[course.id]
-        if tab not in ("material", "outline", "cards", "questions"):
+        if tab not in ("material", "outline", "questions"):
             tab = "material"
         items = []
-        if tab in ("cards", "questions"):
-            kind = "card" if tab == "cards" else "question"
-            items = list(
-                db.scalars(select(Item).where(Item.course_id == course.id, Item.kind == kind).order_by(Item.id))
-            )
+        if tab == "questions":
+            items = list(db.scalars(select(Item).where(Item.course_id == course.id).order_by(Item.id)))
         per_source = {
-            sid: (n_cards, n_questions)
-            for sid, n_cards, n_questions in db.execute(
-                select(
-                    Item.source_id,
-                    func.count(Item.id).filter(Item.kind == "card"),
-                    func.count(Item.id).filter(Item.kind == "question"),
-                )
+            sid: n_questions
+            for sid, n_questions in db.execute(
+                select(Item.source_id, func.count(Item.id))
                 .where(Item.course_id == course.id)
                 .group_by(Item.source_id)
             )
@@ -730,7 +711,6 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
             tab=tab,
             due=due,
             fresh=fresh,
-            n_cards=k["card"],
             n_questions=k["question"],
             learned=k["learned"],
             items=items,
@@ -955,8 +935,7 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
             source=source,
             course=source.course,
             due=due + fresh,
-            cards=[i for i in items if i.kind == "card"],
-            questions=[i for i in items if i.kind == "question"],
+            questions=items,
         )
 
     @app.get("/study", response_class=HTMLResponse)
@@ -988,7 +967,7 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
 
     # ---------------------------------------------------------------- library
     # Students share a course; others take their own copy. What is shared is the study
-    # material that was made (outline, cards, questions), never the uploaded file or its text.
+    # material that was made (outline and questions), never the uploaded file or its text.
 
     def library_copies(db: Session, course_ids: list[int]) -> dict[int, int]:
         if not course_ids:
@@ -1052,7 +1031,7 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
             ).all()
         ) if ids else {}
         shelf = [
-            {"course": c, "cards": counts[c.id]["card"], "questions": counts[c.id]["question"],
+            {"course": c, "questions": counts[c.id]["question"],
              "lectures": sum(1 for s in c.sources if s.status == "ready"), "copies": copies.get(c.id, 0),
              "yours": c.user_id == user.id, "have": mine.get(c.id)}
             for c in courses
@@ -1065,14 +1044,13 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
         course = shared_course(db, user, course_id)
         now = datetime.now(timezone.utc)
         k = kind_counts(db, [course.id])[course.id]
-        sample_cards = list(db.scalars(select(Item).where(Item.course_id == course.id, Item.kind == "card").order_by(Item.id).limit(4)))
-        sample_question = db.scalar(select(Item).where(Item.course_id == course.id, Item.kind == "question").order_by(Item.id).limit(1))
+        sample_questions = list(db.scalars(select(Item).where(Item.course_id == course.id).order_by(Item.id).limit(2)))
         have = db.scalar(select(Course.id).where(Course.user_id == user.id, Course.copied_from_id == course.id))
         return page(
             request, "library_course.html", user=user, nav=nav_context(db, user, now, tz_offset(request), "library"),
-            course=course, n_cards=k["card"], n_questions=k["question"],
+            course=course, n_questions=k["question"],
             lectures=[s for _, group in week_groups(course) for s in group if s.status == "ready"],
-            sample_cards=sample_cards, sample_question=sample_question,
+            sample_questions=sample_questions,
             copies=library_copies(db, [course.id]).get(course.id, 0), yours=course.user_id == user.id, have=have,
         )
 
@@ -1285,16 +1263,11 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
     def api_review(item_id: int, body: ReviewIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
         item = own_item(db, user, item_id)
         now = datetime.now(timezone.utc)
-        correct = None
-        if item.kind == "question":
-            if body.choice is None or not 0 <= body.choice < len(item.payload["choices"]):
-                raise HTTPException(422, "choice is required for a question")
-            correct = body.choice == item.payload["answer"]
-            rating = srs.AGAIN if not correct else srs.HARD if body.unsure else srs.GOOD
-        else:
-            if body.rating not in (srs.AGAIN, srs.HARD, srs.GOOD, srs.EASY):
-                raise HTTPException(422, "rating must be 1-4 for a card")
-            rating = body.rating
+        if body.choice is None or not 0 <= body.choice < len(item.payload["choices"]):
+            raise HTTPException(422, "choice is required")
+        correct = body.choice == item.payload["answer"]
+        # Wrong comes back soon, a lucky guess a little later, a sure answer on the normal schedule.
+        rating = srs.AGAIN if not correct else srs.HARD if body.unsure else srs.GOOD
         db.add(Review(user_id=user.id, item_id=item.id, rating=rating, correct=correct, practice=body.practice))
         result = {"correct": correct, "rating": rating, "requeue": False, "next": None, "preview": None}
         if not body.practice:
@@ -1307,25 +1280,20 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
 
     @app.put("/api/items/{item_id}")
     def api_edit_item(item_id: int, body: ItemEdit, user: User = Depends(current_user), db: Session = Depends(get_db)):
-        """Fix a card or question in place. Its schedule is left alone."""
+        """Fix a question in place. Its schedule is left alone."""
         item = own_item(db, user, item_id)
-        if item.kind == "card":
-            if not (body.front and body.front.strip() and body.back and body.back.strip()):
-                raise HTTPException(422, "A card needs a front and a back.")
-            item.payload = {**item.payload, "front": body.front.strip(), "back": body.back.strip()}
-        else:
-            choices = [c for c in (body.choices or []) if c.text.strip()]
-            if not (body.stem and body.stem.strip()) or len(choices) < 2 or len(choices) != len(body.choices or []):
-                raise HTTPException(422, "A question needs a stem and text for every option.")
-            if body.answer is None or not 0 <= body.answer < len(choices):
-                raise HTTPException(422, "Pick which option is correct.")
-            item.payload = {
-                **item.payload,
-                "stem": body.stem.strip(),
-                "choices": [{"text": c.text.strip(), "why": c.why.strip()} for c in choices],
-                "answer": body.answer,
-                "explanation": (body.explanation or "").strip(),
-            }
+        choices = [c for c in (body.choices or []) if c.text.strip()]
+        if not (body.stem and body.stem.strip()) or len(choices) < 2 or len(choices) != len(body.choices or []):
+            raise HTTPException(422, "A question needs a stem and text for every option.")
+        if body.answer is None or not 0 <= body.answer < len(choices):
+            raise HTTPException(422, "Pick which option is correct.")
+        item.payload = {
+            **item.payload,
+            "stem": body.stem.strip(),
+            "choices": [{"text": c.text.strip(), "why": c.why.strip()} for c in choices],
+            "answer": body.answer,
+            "explanation": (body.explanation or "").strip(),
+        }
         if body.topic is not None:
             item.topic = body.topic.strip()[:160]
         db.commit()
@@ -1412,10 +1380,8 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
 
 
 def _recalled():
-    """A review counts as recalled if the question was right or the card wasn't forgotten."""
-    from sqlalchemy import and_, or_
-
-    return or_(Review.correct.is_(True), and_(Review.correct.is_(None), Review.rating > 1))
+    """A review counts as recalled if the question was answered correctly."""
+    return Review.correct.is_(True)
 
 
 def app_factory() -> FastAPI:

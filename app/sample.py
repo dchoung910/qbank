@@ -42,45 +42,6 @@ OUTLINE = [
     },
 ]
 
-CARDS = [
-    ("Which nerve supplies gluteus maximus?", "The **inferior gluteal nerve** (L5-S2).", "Gluteal nerves"),
-    (
-        "Which three muscles does the superior gluteal nerve supply?",
-        "Gluteus medius, gluteus minimus and tensor fasciae latae.",
-        "Gluteal nerves",
-    ),
-    (
-        "Which gluteal nerve exits the greater sciatic foramen above piriformis?",
-        "The **superior gluteal nerve**; all the others exit below piriformis.",
-        "Gluteal region layout",
-    ),
-    (
-        "In a positive Trendelenburg sign, which side of the pelvis drops?",
-        "The **unsupported side**, opposite the weak gluteus medius (the lesion is on the stance leg).",
-        "Trendelenburg sign",
-    ),
-    (
-        "Why are buttock injections given in the superolateral quadrant?",
-        "To avoid the **sciatic nerve**, which runs through the inferomedial part of the buttock.",
-        "Intramuscular injection",
-    ),
-    (
-        "What movement is lost when gluteus maximus is paralysed?",
-        "Powerful **hip extension from flexion**: rising from a chair and climbing stairs.",
-        "Gluteal muscles",
-    ),
-    (
-        "What are the spinal roots of the sciatic nerve?",
-        "L4-S3.",
-        "Sciatic nerve",
-    ),
-    (
-        "Which division of the sciatic nerve is injured most often in posterior hip dislocation?",
-        "The **common fibular (peroneal) division**, giving foot drop.",
-        "Sciatic nerve",
-    ),
-]
-
 QUESTIONS = [
     {
         "topic": "Trendelenburg sign",
@@ -157,6 +118,72 @@ QUESTIONS = [
             "the dorsum of the foot, while plantar flexion from the tibial division is kept."
         ),
     },
+    {
+        "topic": "Intramuscular injection",
+        "difficulty": "easy",
+        "stem": (
+            "A nursing student is about to give a 4-year-old boy an intramuscular injection in the "
+            "buttock. Her supervisor stops her and asks her to choose the site that best avoids "
+            "injury to the sciatic nerve. Into which part of the buttock should the injection be given?"
+        ),
+        "answer": 4,
+        "choices": [
+            ("Centre of the buttock", "The sciatic nerve can lie under the centre of the buttock as it leaves the pelvis."),
+            ("Inferolateral quadrant", "The sciatic nerve passes through the lower buttock on its way to the thigh."),
+            ("Inferomedial quadrant", "This is where the sciatic nerve runs; it is the most dangerous site."),
+            ("Superomedial quadrant", "The superior gluteal vessels and nerve emerge here."),
+            ("Superolateral quadrant", "It lies above and lateral to the sciatic nerve and the main gluteal vessels."),
+        ],
+        "explanation": (
+            "The **sciatic nerve** leaves the pelvis below piriformis and runs down through the "
+            "inferomedial part of the buttock. The superolateral quadrant holds only muscle "
+            "(gluteus medius under the upper edge of gluteus maximus), so it is the safe site."
+        ),
+    },
+    {
+        "topic": "Gluteal region layout",
+        "difficulty": "medium",
+        "stem": (
+            "During a posterior approach to the hip, a surgeon retracts gluteus maximus and identifies "
+            "piriformis leaving the pelvis through the greater sciatic foramen. One nerve is seen "
+            "emerging above the upper border of piriformis. Which nerve is this?"
+        ),
+        "answer": 4,
+        "choices": [
+            ("Inferior gluteal nerve", "It leaves below piriformis to enter the deep surface of gluteus maximus."),
+            ("Posterior femoral cutaneous nerve", "It leaves below piriformis and runs down the back of the thigh."),
+            ("Pudendal nerve", "It leaves below piriformis, then hooks around the ischial spine."),
+            ("Sciatic nerve", "It usually leaves below piriformis."),
+            ("Superior gluteal nerve", "It is the only nerve that leaves the greater sciatic foramen above piriformis."),
+        ],
+        "explanation": (
+            "**Piriformis** is the landmark of the gluteal region. The superior gluteal nerve and "
+            "vessels pass above it; everything else, including the sciatic, inferior gluteal, "
+            "pudendal and posterior femoral cutaneous nerves, passes below it."
+        ),
+    },
+    {
+        "topic": "Gluteal nerves",
+        "difficulty": "medium",
+        "stem": (
+            "A 45-year-old woman has a waddling gait after a hip replacement through a lateral approach. "
+            "Electromyography shows denervation of gluteus medius and gluteus minimus. Which other "
+            "muscle is most likely to be denervated?"
+        ),
+        "answer": 3,
+        "choices": [
+            ("Obturator internus", "It has its own nerve from the sacral plexus."),
+            ("Piriformis", "It is supplied by its own branches from S1 and S2."),
+            ("Quadratus femoris", "It has its own nerve, which also supplies the inferior gemellus."),
+            ("Tensor fasciae latae", "It shares the superior gluteal nerve with gluteus medius and minimus."),
+            ("Vastus lateralis", "It is part of quadriceps, supplied by the femoral nerve."),
+        ],
+        "explanation": (
+            "The **superior gluteal nerve** supplies three muscles: gluteus medius, gluteus minimus "
+            "and tensor fasciae latae. It runs between medius and minimus, where a lateral approach "
+            "to the hip can damage it."
+        ),
+    },
 ]
 
 
@@ -171,8 +198,6 @@ def create_sample_course(db: Session, user: User) -> Course:
         summary=SUMMARY,
         outline=OUTLINE,
     )
-    for front, back, topic in CARDS:
-        course.items.append(Item(source=source, kind="card", topic=topic, payload={"front": front, "back": back}))
     for q in QUESTIONS:
         course.items.append(
             Item(

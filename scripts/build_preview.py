@@ -103,11 +103,8 @@ SHIM = r"""
   function review(id, body) {
     var items = DATA.due.items;
     var item = items.filter(function (i) { return i.id === id; })[0];
-    var correct = null, rating = body.rating;
-    if (item.kind === "question") {
-      correct = body.choice === item.payload.answer;
-      rating = !correct ? 1 : body.unsure ? 2 : 3;
-    }
+    var correct = body.choice === item.payload.answer;
+    var rating = !correct ? 1 : body.unsure ? 2 : 3;
     if (body.practice) return { correct: correct, rating: rating, requeue: false, next: null, preview: null };
     var step = seen[id] || 0;
     var done = rating === 4 || (rating === 3 && step >= 1);
@@ -263,6 +260,7 @@ SHELL = """<!DOCTYPE html>
 """
 
 
+# (stem, options, index of the answer, explanation, topic)
 QUESTIONS_EXTRA = {
     "Cardiology: heart failure": [
         ("A 68-year-old man has breathlessness lying flat and bibasal crackles. Which finding best fits left-sided heart failure?",
@@ -271,6 +269,15 @@ QUESTIONS_EXTRA = {
         ("Which drug relieves congestion in heart failure but has not been shown to improve survival?",
          ["Bisoprolol", "Ramipril", "Furosemide", "Spironolactone"], 2,
          "Loop diuretics treat symptoms of fluid overload. The other three improve survival in HFrEF.", "Treatment"),
+        ("A 72-year-old woman with ankle swelling has a raised JVP and a tender, enlarged liver. Her lungs are clear. Which chamber is most likely failing?",
+         ["Left atrium", "Left ventricle", "Right ventricle", "Both ventricles equally"], 2,
+         "Raised JVP, peripheral oedema and hepatomegaly with clear lungs are the signs of right heart failure.", "Right heart failure"),
+        ("A 60-year-old man is breathless on exertion. His BNP is markedly raised. What does this result most directly reflect?",
+         ["Myocardial necrosis", "Ventricular wall stretch", "Systemic inflammation", "Renal impairment"], 1,
+         "BNP is released by ventricular myocytes in response to stretch, as in heart failure. Troponin, not BNP, marks necrosis.", "Investigations"),
+        ("An echocardiogram in a 58-year-old man with breathlessness shows an ejection fraction of 32%. How is his heart failure classified?",
+         ["Heart failure with preserved ejection fraction", "Heart failure with reduced ejection fraction", "High-output heart failure", "Isolated diastolic dysfunction"], 1,
+         "An ejection fraction of 40% or below defines HFrEF, the group in which ACE inhibitors, beta blockers, MRAs and SGLT2 inhibitors improve survival.", "Definitions"),
     ],
     "Renal physiology": [
         ("A drug blocks NKCC2. In which part of the nephron does it act?",
@@ -279,22 +286,49 @@ QUESTIONS_EXTRA = {
         ("ADH increases water reabsorption mainly by which mechanism?",
          ["Inserting aquaporin-2 in the collecting duct", "Raising GFR", "Blocking ENaC", "Stimulating renin release"], 0,
          "ADH acts on V2 receptors to insert aquaporin-2 channels into the collecting duct's luminal membrane.", "Water balance"),
+        ("In a healthy adult, where is the largest share of filtered sodium reabsorbed?",
+         ["Proximal convoluted tubule", "Thick ascending limb", "Distal convoluted tubule", "Collecting duct"], 0,
+         "About two thirds of filtered sodium is reabsorbed in the proximal convoluted tubule, with water following.", "Tubular function"),
+        ("A fall in sodium chloride delivery to the distal tubule is sensed by which structure?",
+         ["Juxtaglomerular cells", "Macula densa", "Mesangial cells", "Podocytes"], 1,
+         "The macula densa senses tubular sodium chloride and signals the afferent arteriole and the renin-releasing juxtaglomerular cells.", "Tubuloglomerular feedback"),
+        ("A healthy 25-year-old kidney donor has his filtration measured before surgery. Which result is expected?",
+         ["About 30 mL/min", "About 60 mL/min", "About 110 mL/min", "About 250 mL/min"], 2,
+         "Normal GFR in a healthy young adult is roughly 100 to 125 mL/min.", "Filtration"),
     ],
     "Pharmacology: antibiotics": [
-        ("A 30-year-old runner develops Achilles tendon pain a week into an antibiotic course. Which class is most likely responsible?",
+        ("A 30-year-old runner develops Achilles tendon pain a week after starting an antibiotic for a urinary infection. Which class is most likely responsible?",
          ["Macrolides", "Fluoroquinolones", "Penicillins", "Tetracyclines"], 1,
          "Fluoroquinolones are associated with tendinopathy and tendon rupture.", "Adverse effects"),
-        ("Clavulanic acid is combined with amoxicillin in order to do what?",
-         ["Widen tissue penetration", "Inhibit beta-lactamase", "Slow renal excretion", "Block the 50S subunit"], 1,
-         "Clavulanic acid inhibits beta-lactamase, protecting amoxicillin from breakdown.", "Beta-lactams"),
+        ("Clavulanic acid is added to amoxicillin for which reason?",
+         ["It widens tissue penetration", "It inhibits beta-lactamase", "It slows renal excretion", "It blocks efflux pumps"], 1,
+         "Clavulanic acid inhibits bacterial beta-lactamase, protecting amoxicillin from being broken down.", "Beta-lactams"),
+        ("Penicillins kill bacteria by which mechanism?",
+         ["Blocking the 30S ribosomal subunit", "Inhibiting DNA gyrase", "Binding penicillin-binding proteins to block cell wall synthesis", "Disrupting folate synthesis"], 2,
+         "Beta-lactams bind penicillin-binding proteins and stop peptidoglycan cross-linking.", "Beta-lactams"),
+        ("A 26-year-old pregnant woman has a chlamydial infection. Which antibiotic class should be avoided because it stains fetal teeth?",
+         ["Macrolides", "Penicillins", "Cephalosporins", "Tetracyclines"], 3,
+         "Tetracyclines deposit in developing teeth and bone and are avoided in pregnancy and young children.", "Adverse effects"),
+        ("A patient with MRSA bacteraemia is started on intravenous vancomycin. What should be monitored during treatment?",
+         ["Trough drug levels and renal function", "Liver enzymes only", "INR", "Serum potassium only"], 0,
+         "Vancomycin has a narrow therapeutic range and can injure the kidney, so trough levels and renal function are followed.", "Glycopeptides"),
+        ("Azithromycin stops bacterial protein synthesis by binding which target?",
+         ["30S ribosomal subunit", "50S ribosomal subunit", "RNA polymerase", "Topoisomerase IV"], 1,
+         "Macrolides bind the 50S ribosomal subunit and block translocation.", "Protein synthesis"),
     ],
     "Neuroanatomy: brainstem": [
-        ("A patient has vertigo, hoarseness, and loss of pain on the left face and right body, with normal strength. Which artery is occluded?",
-         ["Anterior spinal", "Posterior inferior cerebellar", "Basilar", "Posterior cerebral"], 1,
-         "This is lateral medullary (Wallenberg) syndrome, usually from PICA occlusion. Strength is spared because the corticospinal tracts are medial.", "Wallenberg syndrome"),
         ("Which cranial nerve nuclei lie in the midbrain?",
          ["III and IV", "V and VI", "VII and VIII", "IX and X"], 0,
          "The oculomotor and trochlear nuclei are in the midbrain.", "Cranial nerves"),
+        ("A 64-year-old man has sudden vertigo, hoarseness, loss of pain and temperature on the left face and right body, and normal limb strength. Which artery is most likely occluded?",
+         ["Anterior spinal artery", "Basilar artery", "Posterior inferior cerebellar artery", "Posterior cerebral artery"], 2,
+         "This is lateral medullary (Wallenberg) syndrome, usually from occlusion of the posterior inferior cerebellar artery.", "Blood supply"),
+        ("Why is limb strength preserved in lateral medullary syndrome?",
+         ["The corticospinal tracts lie medially", "The corticospinal tracts have already crossed", "Motor fibres run in the cerebellar peduncles", "Strength is supplied from the opposite hemisphere"], 0,
+         "The pyramids, carrying the corticospinal tracts, sit in the medial medulla and are spared by a lateral lesion.", "Wallenberg syndrome"),
+        ("A lesion of the facial nerve nucleus would be found in which part of the brainstem?",
+         ["Midbrain", "Pons", "Upper medulla", "Lower medulla"], 1,
+         "The facial motor nucleus lies in the pons, with nerves V, VI and VIII.", "Cranial nerves"),
     ],
 }
 
@@ -353,66 +387,35 @@ def main(out: Path) -> None:
                     right = _random.random() > (0.5 if item.topic in ("Sciatic nerve", "Gluteal muscles") else 0.12)
                     db.add(_Review(
                         user_id=1, item_id=item.id, rating=3 if right else 1, practice=True,
-                        correct=right if item.kind == "question" else None, reviewed_at=now - _td(days=back, hours=2),
+                        correct=right, reviewed_at=now - _td(days=back, hours=2),
                     ))
-            for n, item in enumerate(items[:6]):  # some already learned, falling due over the coming days
+            for n, item in enumerate(items[:4]):  # some already learned, falling due over the coming days
                 _srs.apply_review(item, _srs.GOOD, now - _td(days=6))
                 _srs.apply_review(item, _srs.GOOD, now - _td(days=5))
-                item.due = now + _td(days=[0, 1, 1, 3, 4, 8][n], hours=3)
+                item.due = now + _td(days=[0, 1, 3, 8][n], hours=3)
             # More courses, so the home widget and the menu show what a term's worth looks like.
             from app.models import Course as _Course, Source as _Source
+            # name: (week, how many questions are already learned, how many of those are due, days since opened)
             extra = {
-                "Cardiology: heart failure": (3, [
-                    ("Which side of heart failure causes pulmonary oedema?", "Left-sided failure: pressure backs up into the pulmonary veins.", "Left heart failure"),
-                    ("What does a raised BNP suggest?", "Ventricular stretch, as in heart failure.", "Investigations"),
-                    ("Name three signs of right heart failure.", "Raised JVP, peripheral oedema, hepatomegaly.", "Right heart failure"),
-                    ("Which drug classes improve survival in HFrEF?", "ACE inhibitors or ARNI, beta blockers, MRAs and SGLT2 inhibitors.", "Treatment"),
-                    ("What ejection fraction defines HFrEF?", "40% or below.", "Definitions"),
-                    ("Why do loop diuretics help in heart failure?", "They relieve congestion; they do not improve survival.", "Treatment"),
-                ], 6, 5, 1),
-                "Renal physiology": (4, [
-                    ("Where is most filtered sodium reabsorbed?", "The proximal convoluted tubule, about two thirds.", "Tubular function"),
-                    ("What does the macula densa sense?", "Sodium chloride delivery to the distal tubule.", "Tubuloglomerular feedback"),
-                    ("Which segment do loop diuretics act on?", "The thick ascending limb, at NKCC2.", "Diuretics"),
-                    ("What is normal GFR in a healthy adult?", "About 100 to 125 mL/min.", "Filtration"),
-                    ("Where does ADH act?", "The collecting duct, inserting aquaporin-2 channels.", "Water balance"),
-                ], 5, 5, 3),
-                "Pharmacology: antibiotics": (5, [
-                    ("How do beta-lactams work?", "They block cell wall synthesis by binding penicillin-binding proteins.", "Beta-lactams"),
-                    ("Which antibiotic class risks tendon rupture?", "Fluoroquinolones.", "Adverse effects"),
-                    ("What must be monitored with vancomycin?", "Trough levels and renal function.", "Glycopeptides"),
-                    ("Which class is avoided in pregnancy because of teeth staining?", "Tetracyclines.", "Adverse effects"),
-                    ("What do macrolides bind?", "The 50S ribosomal subunit.", "Protein synthesis"),
-                    ("First-line for uncomplicated cystitis?", "Nitrofurantoin, depending on local guidance.", "Clinical use"),
-                    ("Why add clavulanic acid to amoxicillin?", "It inhibits beta-lactamase.", "Beta-lactams"),
-                ], 7, 6, 6),
-                "Neuroanatomy: brainstem": (6, [
-                    ("Which cranial nerves leave the midbrain?", "III and IV.", "Cranial nerves"),
-                    ("What does a lateral medullary lesion spare?", "Motor strength: the corticospinal tracts are medial.", "Wallenberg syndrome"),
-                    ("Where is the facial nerve nucleus?", "The pons.", "Cranial nerves"),
-                    ("Which artery supplies the lateral medulla?", "The posterior inferior cerebellar artery.", "Blood supply"),
-                ], 4, 4, 9),
+                "Cardiology: heart failure": (3, 5, 4, 1),
+                "Renal physiology": (4, 4, 4, 3),
+                "Pharmacology: antibiotics": (5, 5, 4, 6),
+                "Neuroanatomy: brainstem": (6, 3, 3, 9),
             }
-            for name, (week, deck, learned_n, due_n, days_ago) in extra.items():
+            for name, (week, learned_n, due_n, days_ago) in extra.items():
                 course = _Course(user_id=1, name=name, color=(1 + list(extra).index(name)) % 4,
                                  touched_at=now - _td(days=days_ago, hours=1))
                 lecture = _Source(course=course, title=name.split(": ")[-1].capitalize() + " lecture", text="", status="ready", week=week)
-                for n, (front, back, topic) in enumerate(deck):
-                    card = _Item(source=lecture, kind="card", topic=topic, payload={"front": front, "back": back})
-                    course.items.append(card)
-                    if n < learned_n:
-                        _srs.apply_review(card, _srs.GOOD, now - _td(days=7))
-                        _srs.apply_review(card, _srs.GOOD, now - _td(days=6))
-                        card.due = now + (_td(hours=-2) if n < due_n else _td(days=4 + n))
                 lecture.created_at = now - _td(days=days_ago + 3)
-                for stem, choices, answer, why, topic in QUESTIONS_EXTRA.get(name, []):
+                for n, (stem, choices, answer, why, topic) in enumerate(QUESTIONS_EXTRA[name]):
                     q = _Item(source=lecture, kind="question", topic=topic, payload={
                         "stem": stem, "choices": [{"text": c, "why": ""} for c in choices], "answer": answer,
-                        "explanation": why, "difficulty": "Medium"})
+                        "explanation": why, "difficulty": ["easy", "medium", "medium", "hard"][n % 4]})
                     course.items.append(q)
-                    _srs.apply_review(q, _srs.GOOD, now - _td(days=7))
-                    _srs.apply_review(q, _srs.GOOD, now - _td(days=6))
-                    q.due = now - _td(hours=3)
+                    if n < learned_n:
+                        _srs.apply_review(q, _srs.GOOD, now - _td(days=7))
+                        _srs.apply_review(q, _srs.GOOD, now - _td(days=6))
+                        q.due = now + (_td(hours=-3) if n < due_n else _td(days=4 + n))
                 db.add(course)
             db.flush()
             for q in db.query(_Item).filter(_Item.kind == "question", _Item.course_id > 1):
@@ -425,7 +428,7 @@ def main(out: Path) -> None:
             for title, kind, ahead in (("Anatomy practical", "exam", 12), ("Case write-up", "deadline", 5), ("MSK block final", "exam", 38)):
                 db.add(_Event(user_id=1, title=title, kind=kind, day=(now + _td(days=ahead)).date().isoformat()))
             db.commit()
-        for tab in ("material", "outline", "cards", "questions"):
+        for tab in ("material", "outline", "questions"):
             views[f"course-{tab}"] = localise(client.get(f"/courses/1?tab={tab}").text, "/courses/1")
         views["new"] = localise(client.get("/new").text, "/new")
         views["study"] = localise(client.get("/study").text, "/study")

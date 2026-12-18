@@ -8,7 +8,7 @@ os.environ.setdefault("QBANK_SECRET_KEY", "test-secret")
 import pytest
 from fastapi.testclient import TestClient
 
-from app.generate import Choice, Flashcard, OutlineSection, Question, StudySet
+from app.generate import Choice, OutlineSection, Question, StudySet
 from app.main import create_app
 
 
@@ -18,16 +18,16 @@ def fake_generator(title, text, progress):
         title=title,
         summary="A test summary.",
         outline=[OutlineSection(heading="Section", points=["Point one", "Point **two**"])],
-        cards=[Flashcard(front=f"Front {i}", back=f"Back {i}", topic="Topic") for i in range(4)],
         questions=[
             Question(
-                stem="A 30-year-old woman presents. Which is best?",
+                stem=f"A 30-year-old woman presents, case {i}. Which is best?",
                 choices=[Choice(text=f"Option {c}", why=f"Why {c}") for c in "ABCDE"],
                 answer_index=2,
                 explanation="Because.",
                 topic="Topic",
                 difficulty="medium",
             )
+            for i in range(4)
         ],
     )
 

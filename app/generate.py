@@ -14,12 +14,6 @@ from .ingest import split_text
 log = logging.getLogger("qbank.generate")
 
 
-class Flashcard(BaseModel):
-    front: str = Field(description="A question or prompt that tests exactly one fact.")
-    back: str = Field(description="The answer: as short as it can be while complete.")
-    topic: str = Field(description="Short topic label, e.g. 'Gluteal nerves'.")
-
-
 class Choice(BaseModel):
     text: str
     why: str = Field(description="One or two sentences: why this option is right, or why it is wrong.")
@@ -43,7 +37,6 @@ class StudySet(BaseModel):
     title: str = Field(description="A short title for this material.")
     summary: str = Field(description="Two or three sentences on what this material covers.")
     outline: list[OutlineSection]
-    cards: list[Flashcard]
     questions: list[Question]
 
 
@@ -63,24 +56,19 @@ accuracy and good item-writing matter more than volume.
 
 You will receive one piece of source text. It was extracted from a file, so expect page or \
 slide markers like [Page 3], broken line wraps, and stray headers or footers; read through \
-those. Produce three things from it.
+those. Produce two things from it.
 
 1. An outline. A condensed, high-yield version of the material: sections that follow the \
 source's own structure, each with bullets that carry one fact apiece. Someone who reads only \
 the outline should come away with what the lecturer would expect them to know. Leave out \
 administrative content such as learning-objective lists, references, and course logistics.
 
-2. Flashcards. One card per fact worth remembering, covering the whole source rather than \
-just its first pages. Each card tests exactly one thing: if the answer is a list of four \
-items, write four cards, or ask for the one item that matters most. The front must make \
-sense on its own months from now, so name the structure, drug, or disease rather than \
-writing "this nerve" or "the condition above". Prefer fronts that ask why or what happens \
-over fronts that ask for a definition. Keep backs short: a phrase or a sentence, with a \
-brief clarifying clause only where it prevents a common confusion.
-
-3. Board-style questions. Single-best-answer clinical vignettes in NBME style, each with \
-exactly five options. Write a question for each major concept where the source gives enough \
-to test application rather than recall; fewer good questions are better than many thin ones.
+2. Board-style questions. Single-best-answer clinical vignettes in NBME style, each with \
+exactly five options. The questions are the student's whole practice bank for this material, \
+so cover the source from start to finish: every major concept and every high-yield fact \
+should be tested by at least one question, without writing two questions that test the same \
+thing. A fact that only needs recalling still gets a short vignette, so that the student \
+meets it the way an exam would ask it.
 - The stem gives age, sex, setting, presentation and relevant findings, then one clear \
 lead-in. A student should be able to answer with the options covered.
 - Test application: the student reasons from the presentation to the concept, rather than \
@@ -101,7 +89,7 @@ text is not study material at all, return empty lists and say so in the summary.
 
 Formatting: plain text. You may use **bold** for the one key term in an answer or \
 explanation. Give lab values with units. Do not refer to "the lecture", "the slide" or \
-"the text" inside cards or questions; write them so they stand alone.\
+"the text" inside questions; write them so they stand alone.\
 """
 
 
@@ -154,7 +142,7 @@ def _call(client: anthropic.Anthropic, title: str, text: str, part: int, parts: 
 
 
 def generate_study_set(title: str, text: str, progress: Callable[[str], None] = lambda _: None) -> StudySet:
-    """Outline, flashcards and questions for one source. Long sources are done in parts."""
+    """Outline and questions for one source. Long sources are done in parts."""
     if not config.generation_configured():
         raise GenerationError(
             "Generation isn't set up yet: add a Claude API key (ANTHROPIC_API_KEY) and retry."
@@ -170,9 +158,8 @@ def generate_study_set(title: str, text: str, progress: Callable[[str], None] = 
             merged = part
         else:
             merged.outline.extend(part.outline)
-            merged.cards.extend(part.cards)
             merged.questions.extend(part.questions)
     assert merged is not None
-    if not (merged.cards or merged.questions or merged.outline):
+    if not (merged.questions or merged.outline):
         raise GenerationError(merged.summary or "Nothing studyable was found in this source.")
     return merged

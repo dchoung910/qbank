@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "qbank"
 version = "0.1.0"
-description = "Drop in lectures, notes or textbook chapters; get flashcards, board-style questions and outlines, scheduled with spaced repetition."
+description = "Drop in lectures, notes or textbook chapters; get board-style practice questions and outlines, with missed questions brought back by spaced repetition."
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115",

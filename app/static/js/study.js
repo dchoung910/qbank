@@ -1,4 +1,4 @@
-// The study session: one item at a time, cards and questions through the same queue.
+// The study session: due and new questions, one at a time, in a board-exam layout.
 (function () {
   "use strict";
 
@@ -14,16 +14,10 @@
   const practice = root.dataset.mode === "practice";
   const back = root.dataset.back;
   const LETTERS = ["A", "B", "C", "D", "E", "F"];
-  const RATINGS = [
-    { value: 1, name: "Again", cls: "again" },
-    { value: 2, name: "Hard", cls: "hard" },
-    { value: 3, name: "Good", cls: "good" },
-    { value: 4, name: "Easy", cls: "easy" },
-  ];
 
   let queue = [];
   let current = null;
-  let phase = "loading"; // loading | front | back | choosing | answered | done
+  let phase = "loading"; // loading | choosing | answered | done
   let total = 0;
   let finished = 0;
   let recalled = 0;
@@ -125,8 +119,7 @@
     current = queue.shift();
     updateProgress();
     drawSections();
-    if (current.kind === "card") showCard(current);
-    else showQuestion(current);
+    showQuestion(current);
   }
   if (sections) {
     sections.addEventListener("click", (e) => {
@@ -136,67 +129,14 @@
   }
 
   function kicker(item) {
-    const parts = ['<span class="label">' + (item.kind === "card" ? "Flashcard" : "Question") + "</span>"];
+    const parts = ['<span class="label">' + "Question" + "</span>"];
     if (item.topic) parts.push('<i class="dot"></i><span class="label">' + esc(item.topic) + "</span>");
     if (!courseId) parts.push('<i class="dot"></i><span class="label">' + esc(item.course) + "</span>");
-    if (item.kind === "question" && item.payload.difficulty) {
+    if (item.payload.difficulty) {
       parts.push('<i class="dot"></i><span class="label">' + esc(item.payload.difficulty) + "</span>");
     }
     if (item.isNew) parts.push('<i class="dot"></i><span class="label new">New</span>');
     return '<div class="kicker">' + parts.join("") + "</div>";
-  }
-
-  // ------------------------------------------------------------------ cards
-
-  function showCard(item) {
-    phase = "front";
-    stage.innerHTML = kicker(item) + '<h1 class="card-front">' + md(item.payload.front) + "</h1>";
-    setActions(
-      '<span></span><button class="btn btn-main" id="reveal" type="button">Show answer <kbd>Space</kbd></button>'
-    );
-    document.getElementById("reveal").addEventListener("click", reveal);
-    document.getElementById("reveal").focus({ preventScroll: true });
-  }
-
-  function reveal() {
-    if (phase !== "front") return;
-    phase = "back";
-    const backEl = document.createElement("div");
-    backEl.className = "card-back";
-    backEl.innerHTML = md(current.payload.back);
-    stage.appendChild(backEl);
-    const buttons = RATINGS.map(
-      (r) =>
-        '<button class="rating ' + r.cls + '" type="button" data-rating="' + r.value + '">' +
-        "<b>" + r.name + "</b><span>" + esc(current.preview[r.value]) + "</span></button>"
-    ).join("");
-    setActions(
-      '<div class="ratings" role="group" aria-label="How well did you remember?">' + buttons + "</div>" +
-        '<div class="hint-row"><span>Keys <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> · the time is when you\'ll see it next</span>' +
-        '<span class="hint-links"><button class="link-btn" type="button" id="edit">Edit</button>' +
-        '<button class="link-btn" type="button" id="remove">Remove</button></span></div>'
-    );
-    actions.querySelectorAll("[data-rating]").forEach((b) => b.addEventListener("click", () => rate(Number(b.dataset.rating))));
-    document.getElementById("remove").addEventListener("click", removeCurrent);
-    document.getElementById("edit").addEventListener("click", editCurrent);
-    actions.querySelector(".rating.good").focus({ preventScroll: true });
-  }
-
-  async function rate(rating) {
-    if (phase !== "back" || busy) return;
-    busy = true;
-    const item = current;
-    try {
-      const result = await post("/api/items/" + item.id + "/review", { rating: rating });
-      answeredCount += 1;
-      if (rating > 1) recalled += 1;
-      requeueIfNeeded(item, result);
-      advance();
-    } catch (err) {
-      showError();
-    } finally {
-      busy = false;
-    }
   }
 
   // -------------------------------------------------------------- questions
@@ -352,23 +292,18 @@
     }, restore);
     function restore() {
       if (current !== item) return;
-      if (item.kind === "card") {
-        showCard(item);
-        reveal();
-      } else {
-        showQuestion(item);
-        if (wasAnswered && chosen != null) {
-          select(Math.min(chosen, item.payload.choices.length - 1));
-          submit();
-          if (unsure) toggleGuess();
-        }
+      showQuestion(item);
+      if (wasAnswered && chosen != null) {
+        select(Math.min(chosen, item.payload.choices.length - 1));
+        submit();
+        if (unsure) toggleGuess();
       }
     }
   }
 
   async function removeCurrent() {
     if (busy || !current) return;
-    if (!confirm("Remove this " + (current.kind === "card" ? "card" : "question") + " from the course for good?")) return;
+    if (!confirm("Remove this question from the course for good?")) return;
     pending = null;
     busy = true;
     try {
@@ -397,8 +332,7 @@
     updateProgress();
     window.scrollTo({ top: 0 });
     stage.scrollTop = 0;
-    if (current.kind === "card") showCard(current);
-    else showQuestion(current);
+    showQuestion(current);
   }
 
   function showDone() {
@@ -432,7 +366,7 @@
         ? "Add a lecture to this course and questions will appear here."
         : nextLabel
           ? "Your next review is in about " + esc(nextLabel) + ". Until then, add material or build a test."
-          : "Add a lecture to a course and your first cards will be ready in a few minutes.") + "</p>" +
+          : "Add a lecture to a course and your first questions will be ready in a few minutes.") + "</p>" +
       '<div class="done-actions"><a class="btn btn-main" href="' + esc(back) + '">' + (lectureId ? "Back to lecture" : courseId ? "Back to course" : "Back home") + "</a>" +
       (!practice && nextLabel ? '<a class="link-btn" href="' + practiceHref + '">Build a test</a>' : "") + "</div></section>";
     setActions("");
@@ -444,32 +378,15 @@
         '<button class="btn btn-main" type="button" id="retry">Try again</button>'
     );
     document.getElementById("retry").addEventListener("click", () => {
-      if (phase === "back") reveal2();
-      else if (phase === "answered") next();
+      if (phase === "answered") next();
       else location.reload();
     });
   }
-  // Rebuild the rating row after a failed save.
-  function reveal2() {
-    phase = "front";
-    stage.querySelector(".card-back")?.remove();
-    reveal();
-  }
-
   document.addEventListener("keydown", (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
     if (e.target.closest && e.target.closest("input, textarea, select, dialog, .side")) return;
     const key = e.key.toLowerCase();
-    if (phase === "front" && (key === " " || key === "enter")) {
-      e.preventDefault();
-      reveal();
-    } else if (phase === "back" && "1234".includes(key) && key.length === 1) {
-      e.preventDefault();
-      rate(Number(key));
-    } else if (phase === "back" && key === " ") {
-      e.preventDefault();
-      rate(3);
-    } else if (phase === "choosing") {
+    if (phase === "choosing") {
       const byLetter = "abcde".indexOf(key);
       const byNumber = "12345".indexOf(key);
       if (key.length === 1 && (byLetter >= 0 || byNumber >= 0)) {
@@ -494,7 +411,7 @@
   function chooseSize(items, begin) {
     phase = "loading";
     const courses = new Set(items.map((i) => i.courseId)).size;
-    const minutes = (n) => Math.max(1, Math.round(n * 0.4));
+    const minutes = (n) => Math.max(1, Math.round(n * 1));
     stage.innerHTML =
       '<section class="done size-pick"><h1>' + items.length + " due <em>today.</em></h1>" +
       "<p>That's across " + courses + (courses === 1 ? " course" : " courses") + ". Do a shorter sitting now and come back for the rest, or go straight through.</p>" +

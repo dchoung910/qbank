@@ -5,13 +5,13 @@ from app.models import Item
 
 
 def make_item():
-    return Item(kind="card", topic="", payload={"front": "f", "back": "b"}, state="new", reps=0, lapses=0)
+    return Item(kind="question", topic="", payload={"stem": "s", "choices": [], "answer": 0}, state="new", reps=0, lapses=0)
 
 
 NOW = datetime(2026, 12, 1, 15, 0, tzinfo=timezone.utc)
 
 
-def test_new_card_good_comes_back_in_the_same_sitting():
+def test_new_question_good_comes_back_in_the_same_sitting():
     item = make_item()
     until = srs.apply_review(item, srs.GOOD, NOW)
     assert item.state == "learning"
@@ -19,7 +19,7 @@ def test_new_card_good_comes_back_in_the_same_sitting():
     assert item.introduced_at == NOW and item.reps == 1
 
 
-def test_card_graduates_and_intervals_grow():
+def test_question_graduates_and_intervals_grow():
     item = make_item()
     now = NOW
     srs.apply_review(item, srs.GOOD, now)
@@ -38,7 +38,7 @@ def test_easy_skips_learning():
     assert item.state == "review" and until >= timedelta(days=1)
 
 
-def test_forgetting_a_review_card_is_a_lapse():
+def test_forgetting_a_review_question_is_a_lapse():
     item = make_item()
     srs.apply_review(item, srs.EASY, NOW)
     until = srs.apply_review(item, srs.AGAIN, item.due)

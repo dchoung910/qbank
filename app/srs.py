@@ -15,9 +15,6 @@ AGAIN, HARD, GOOD, EASY = 1, 2, 3, 4
 # An item that comes due again within this window is shown again in the same sitting.
 SAME_SESSION = timedelta(minutes=20)
 
-# New material is mixed so recall cards come before the vignettes that build on them.
-NEW_CARDS_PER_QUESTION = 3
-
 _scheduler = Scheduler()
 _preview_scheduler = Scheduler(enable_fuzzing=False)
 
@@ -118,17 +115,8 @@ def new_items(
 ) -> list[Item]:
     if limit <= 0:
         return []
-    base = _scope(user_id, course_id, source_id).where(Item.state == "new").order_by(Item.id)
-    cards = list(db.scalars(base.where(Item.kind == "card").limit(limit)))
-    questions = list(db.scalars(base.where(Item.kind == "question").limit(limit)))
-    mixed: list[Item] = []
-    while len(mixed) < limit and (cards or questions):
-        for _ in range(NEW_CARDS_PER_QUESTION):
-            if cards and len(mixed) < limit:
-                mixed.append(cards.pop(0))
-        if questions and len(mixed) < limit:
-            mixed.append(questions.pop(0))
-    return mixed
+    stmt = _scope(user_id, course_id, source_id).where(Item.state == "new").order_by(Item.id).limit(limit)
+    return list(db.scalars(stmt))
 
 
 def build_queue(

@@ -27,7 +27,7 @@
           <summary class="tool-btn on">{{ icon("book-open", 15) }} Shared · {{ copies }} {{ "copy" if copies == 1 else "copies" }}</summary>
           <div class="pop-panel">
             <h2>Shared with other students</h2>
-            <p class="meta">They see the outline, cards and questions, not your files. Copies they already took stay with them.</p>
+            <p class="meta">They see the outline and questions, not your files. Copies they already took stay with them.</p>
             <div class="pop-actions">
               <a class="btn btn-ghost btn-sm" href="/library/{{ course.id }}">See its library page</a>
               <form method="post" action="/courses/{{ course.id }}/unshare"><button class="link-btn" type="submit">Stop sharing</button></form>
@@ -37,23 +37,23 @@
           <summary class="tool-btn">{{ icon("book-open", 15) }} Share</summary>
           <form class="pop-panel" method="post" action="/courses/{{ course.id }}/share">
             <h2>Share to the library</h2>
-            <p class="meta">Other students get their own copy of the outline, cards and questions. Your files and your progress stay private.</p>
+            <p class="meta">Other students get their own copy of the outline and questions. Your files and your progress stay private.</p>
             <input name="description" maxlength="600" placeholder="One line about it, e.g. Year 1 MSK block" aria-label="Description" autocomplete="off">
             <div class="pop-actions"><button class="btn btn-pill btn-sm" type="submit">Share course</button></div>
           </form>
           {% endif %}
         </details>
         {% endif %}
-        <form method="post" action="/courses/{{ course.id }}/delete" data-confirm="Delete “{{ course.name }}” with all its cards, questions and progress? This can't be undone.">
+        <form method="post" action="/courses/{{ course.id }}/delete" data-confirm="Delete “{{ course.name }}” with all its questions and progress? This can't be undone.">
           <button class="icon-btn" type="submit" aria-label="Delete course" title="Delete course">{{ icon("trash-2", 16) }}</button>
         </form>
       </div>
     </div>
-    {% if n_cards + n_questions %}
+    {% if n_questions %}
     <div class="glass course-band">
       <div class="course-progress">
-        <canvas class="globe mini" data-total="{{ n_cards + n_questions }}" data-learned="{{ learned }}" role="img" aria-label="{{ learned }} of {{ n_cards + n_questions }} learned"></canvas>
-        <p><b>{{ learned }} of {{ n_cards + n_questions }} learned</b>
+        <canvas class="globe mini" data-total="{{ n_questions }}" data-learned="{{ learned }}" role="img" aria-label="{{ learned }} of {{ n_questions }} learned"></canvas>
+        <p><b>{{ learned }} of {{ n_questions }} learned</b>
           <span>{% if due + fresh %}{{ due + fresh }} to study today{% else %}Nothing due today{% endif %}</span></p>
       </div>
       <div class="course-actions">
@@ -62,7 +62,7 @@
         {% endif %}
         {% if due + fresh %}
           <a class="btn btn-pill btn-go" href="/study?course={{ course.id }}">Study now · {{ due + fresh }} {{ icon("arrow-right", 16) }}</a>
-        {% elif n_cards + n_questions %}
+        {% elif n_questions %}
           <span class="state state-ok">{{ icon("check", 14) }} Caught up for today</span>
         {% endif %}
       </div>
@@ -74,7 +74,6 @@
     <nav class="tabs" aria-label="Course sections">
     <a href="?tab=material" {% if tab == "material" %}aria-current="page"{% endif %}>Lectures <span>{{ course.sources | length }}</span></a>
     <a href="?tab=outline" {% if tab == "outline" %}aria-current="page"{% endif %}>Outline</a>
-    <a href="?tab=cards" {% if tab == "cards" %}aria-current="page"{% endif %}>Cards <span>{{ n_cards }}</span></a>
     <a href="?tab=questions" {% if tab == "questions" %}aria-current="page"{% endif %}>Questions <span>{{ n_questions }}</span></a>
     </nav>
   </div>
@@ -84,7 +83,7 @@
       <span class="drop-icon">{{ icon("upload", 22) }}</span>
       <div>
         <h2>{% if course.sources %}Add material{% else %}Drop study material here{% endif %}</h2>
-        <p>{% if course.sources %}Drop a PDF, PowerPoint, Word or text file here.{% else %}Lectures, notes or chapters, as PDF, PowerPoint, Word or text. You'll get an outline, flashcards and board-style questions.{% endif %}</p>
+        <p>{% if course.sources %}Drop a PDF, PowerPoint, Word or text file here.{% else %}Lectures, notes or chapters, as PDF, PowerPoint, Word or text. You'll get an outline and board-style practice questions.{% endif %}</p>
       </div>
       <div class="drop-actions">
         <button class="btn btn-pill" type="button" id="choose-files">Choose files</button>
@@ -100,7 +99,7 @@
     </div>
     <p class="drop-busy" id="drop-busy" hidden>{{ icon("loader-circle", 18) }} <span>Uploading…</span></p>
     {% if not can_generate %}
-    <p class="drop-note">{{ icon("triangle-alert", 16) }} <span>Generation isn't connected yet. Add a Claude API key (<code>ANTHROPIC_API_KEY</code>) to turn material into cards and questions.</span></p>
+    <p class="drop-note">{{ icon("triangle-alert", 16) }} <span>Generation isn't connected yet. Add a Claude API key (<code>ANTHROPIC_API_KEY</code>) to turn material into practice questions.</span></p>
     {% endif %}
   </form>
 
@@ -125,8 +124,8 @@
         {% elif s.status == "failed" %}
           <p class="meta error">{{ s.error }}</p>
         {% else %}
-          {% set counts = per_source.get(s.id, (0, 0)) %}
-          <p class="meta">{% if s.filename %}{{ s.filename }} · {% endif %}{{ counts[0] }} {{ "card" if counts[0] == 1 else "cards" }} · {{ counts[1] }} {{ "question" if counts[1] == 1 else "questions" }}</p>
+          {% set count = per_source.get(s.id, 0) %}
+          <p class="meta">{% if s.filename %}{{ s.filename }} · {% endif %}{{ count }} {{ "question" if count == 1 else "questions" }}</p>
         {% endif %}
       </div>
       <div class="source-actions">
@@ -164,15 +163,6 @@
     </article>
     {% else %}
     <p class="empty">Outlines appear here once a source has been processed.</p>
-    {% endfor %}
-  </section>
-
-  {% elif tab == "cards" %}
-  <section class="sheet" aria-label="Cards">
-    {% for item in items %}
-    {% include "_card_row.html" %}
-    {% else %}
-    <p class="empty">No cards yet.</p>
     {% endfor %}
   </section>
 

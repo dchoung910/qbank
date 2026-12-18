@@ -104,7 +104,7 @@ class Source(Base):
 
 
 class Item(Base):
-    """A flashcard or a board-style question, with its spaced-repetition state."""
+    """A board-style question, with its spaced-repetition state."""
 
     __tablename__ = "items"
 
@@ -113,7 +113,7 @@ class Item(Base):
     source_id: Mapped[int | None] = mapped_column(
         ForeignKey("sources.id", ondelete="CASCADE"), nullable=True, index=True
     )
-    kind: Mapped[str] = mapped_column(String(10))  # card | question
+    kind: Mapped[str] = mapped_column(String(10))  # always "question"; flashcards were removed
     topic: Mapped[str] = mapped_column(String(160), default="")
     # card: {"front", "back"}
     # question: {"stem", "choices": [{"text", "why"}], "answer": int, "explanation", "difficulty"}
@@ -201,6 +201,11 @@ def upgrade(engine) -> None:
             for name, kind in columns.items():
                 if name not in have:
                     conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {kind}"))
+        # The app is questions only now: clear out flashcards made by earlier versions.
+        if inspector.has_table("items"):
+            if inspector.has_table("reviews"):
+                conn.execute(text("DELETE FROM reviews WHERE item_id IN (SELECT id FROM items WHERE kind = 'card')"))
+            conn.execute(text("DELETE FROM items WHERE kind = 'card'"))
 
 
 def make_engine(url: str | None = None):

@@ -390,7 +390,7 @@ a.course-card:hover{background:var(--glass-2);border-color:rgba(var(--w),.3)}
 .danger{color:#ffb8b0}
 
 /* -------------------------------------------------------------------- study */
-/* Studying happens on a cream card inside the same dark shell as everything else. */
+/* Studying happens on a cream sheet inside the same dark shell as everything else. */
 .study{width:100%;max-width:960px;margin:0 auto;padding:var(--s6) var(--s5) var(--s6);display:flex;flex-direction:column;gap:var(--s4);min-height:0}
 /* the review and test pages fill exactly one screen; a long card scrolls inside itself */
 body.with-side:has(> main.study){height:100vh;height:100dvh;overflow:hidden}
@@ -436,10 +436,7 @@ body.with-side:has(> main.study){height:100vh;height:100dvh;overflow:hidden}
 .kicker .new{color:#b84a26}
 .kicker .dot{width:3px;height:3px;border-radius:50%;background:var(--faint)}
 
-/* flashcard */
-.card-front{font:400 clamp(26px,3.6vw,36px)/1.22 var(--serif);letter-spacing:-.02em;text-wrap:balance;padding-top:var(--s5)}
-.card-back{border-top:1px solid var(--line);padding-top:var(--s5);font-size:19px;line-height:1.55;max-width:60ch}
-.card-back strong,.explanation strong,.outline strong,.row-a strong{color:inherit;background:linear-gradient(transparent 52%,rgba(247,201,62,.75) 52%)}
+.explanation strong,.outline strong,.row-a strong{color:inherit;background:linear-gradient(transparent 52%,rgba(247,201,62,.75) 52%)}
 
 /* question */
 .stem{font-size:18px;line-height:1.7;max-width:68ch}
@@ -472,21 +469,12 @@ body.with-side:has(> main.study){height:100vh;height:100dvh;overflow:hidden}
   padding:var(--s6) 0 max(var(--s5),env(safe-area-inset-bottom))}
 .study-actions:empty{display:none}
 .study-actions-inner{width:100%;max-width:800px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:var(--s3);padding:0 var(--s6)}
-.study-actions-inner:has(.ratings){display:block}
 .study-card .btn-main{background:var(--main);color:var(--main-ink);padding:14px 26px;font-size:16px;border-radius:8px}
 .study-card .btn-main:hover:not([disabled]){filter:brightness(1.1)}
 .study-card .btn-quiet{background:transparent;border-color:var(--line);color:var(--ink)}
 .study-card .btn-quiet:hover{background:var(--soft)}
 .study-card .btn-quiet[aria-pressed="true"]{border-color:var(--main);color:var(--main)}
 kbd{font:600 11px/1 var(--sans);border:1px solid color-mix(in srgb,currentColor 35%,transparent);border-radius:4px;padding:3px 5px;opacity:.75}
-.ratings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s2)}
-.rating{display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;
-  padding:12px var(--s2);cursor:pointer;transition:border-color .15s,background-color .15s}
-.rating:hover{border-color:var(--faint);background:var(--soft)}
-.rating b{font:600 15px/1.2 var(--sans)}
-.rating span{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
-.rating.good{border-color:var(--main)}
-.rating.good b{color:var(--main)}
 .hint-row{display:flex;justify-content:space-between;gap:var(--s4);margin-top:var(--s3);font-size:13px;color:var(--muted)}
 .hint-row button{color:var(--muted);font-size:13px}
 
@@ -823,7 +811,6 @@ body.widget-open{overflow:hidden}
   .study-main{padding:var(--s5) var(--s4) var(--s4)}
   .study-actions-inner{padding:0 var(--s4)}
   .study-meta{gap:var(--s4)}
-  .rating{padding:10px 4px}
   .rename input{width:160px}
   .widgets{grid-template-columns:1fr}
   .build-row{grid-template-columns:1fr;gap:var(--s3)}

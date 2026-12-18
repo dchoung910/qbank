@@ -40,7 +40,7 @@ def test_signup_login_logout(signed_in):
     assert "already an account" in dup.text
 
 
-def test_paste_makes_cards_questions_and_outline(signed_in):
+def test_paste_makes_questions_and_outline(signed_in):
     client = signed_in
     cid = new_course(client)
     r = client.post(f"/courses/{cid}/sources", data={"title": "Gluteal nerves", "text": NOTES}, follow_redirects=False)
@@ -48,10 +48,9 @@ def test_paste_makes_cards_questions_and_outline(signed_in):
     status = client.get(f"/api/courses/{cid}/status").json()["sources"]
     assert [s["status"] for s in status] == ["ready"]
     page = client.get(f"/courses/{cid}")
-    assert "4 cards · 1 question" in page.text
+    assert "4 questions" in page.text and "card" not in page.text.lower().replace("course-card", "")
     outline = client.get(f"/courses/{cid}?tab=outline").text
     assert "A test summary." in outline and "Point <strong>two</strong>" in outline
-    assert "Front 0" in client.get(f"/courses/{cid}?tab=cards").text
     assert "Option C" in client.get(f"/courses/{cid}?tab=questions").text
 
 
@@ -73,28 +72,28 @@ def test_study_queue_and_reviews(signed_in):
     cid = new_course(client)
     client.post(f"/courses/{cid}/sources", data={"text": NOTES})
     queue = client.get(f"/api/queue?course={cid}").json()["items"]
-    assert len(queue) == 5
-    assert [i["kind"] for i in queue] == ["card", "card", "card", "question", "card"]
-    assert set(queue[0]["preview"]) == {"1", "2", "3", "4"}
+    assert len(queue) == 4
+    assert {i["kind"] for i in queue} == {"question"}
 
-    card = queue[0]
-    r = client.post(f"/api/items/{card['id']}/review", json={"rating": 4}).json()
+    # Sure and right: back in the same sitting once, then gone until another day.
+    first = queue[0]
+    r = client.post(f"/api/items/{first['id']}/review", json={"choice": 2}).json()
+    assert r["correct"] is True and r["rating"] == 3 and r["requeue"] is True
+    r = client.post(f"/api/items/{first['id']}/review", json={"choice": 2}).json()
     assert r["requeue"] is False and r["next"].endswith(("day", "days"))
-    r = client.post(f"/api/items/{queue[1]['id']}/review", json={"rating": 3}).json()
-    assert r["requeue"] is True
 
-    question = queue[3]
+    question = queue[1]
     assert client.post(f"/api/items/{question['id']}/review", json={"rating": 3}).status_code == 422
     wrong = client.post(f"/api/items/{question['id']}/review", json={"choice": 0}).json()
     assert wrong["correct"] is False and wrong["rating"] == 1 and wrong["requeue"] is True
     right = client.post(f"/api/items/{question['id']}/review", json={"choice": 2, "unsure": True}).json()
     assert right["correct"] is True and right["rating"] == 2
 
-    # The card rated Easy is no longer in today's queue.
+    # The question that was answered right twice is no longer in today's queue.
     ids = [i["id"] for i in client.get(f"/api/queue?course={cid}").json()["items"]]
-    assert card["id"] not in ids
+    assert first["id"] not in ids
     home = client.get("/").text
-    assert "3 of 4 answers" in home  # one wrong question out of four reviews
+    assert "3 of 4 answers" in home  # one wrong answer out of four reviews
 
 
 def test_practice_does_not_reschedule(signed_in):
@@ -102,7 +101,7 @@ def test_practice_does_not_reschedule(signed_in):
     cid = new_course(client)
     client.post(f"/courses/{cid}/sources", data={"text": NOTES})
     items = client.get(f"/api/queue?course={cid}&mode=practice").json()["items"]
-    assert [i["kind"] for i in items] == ["question"]
+    assert len(items) == 4
     r = client.post(f"/api/items/{items[0]['id']}/review", json={"choice": 2, "practice": True}).json()
     assert r["correct"] is True and r["next"] is None
     again = client.get(f"/api/queue?course={cid}").json()["items"]
@@ -119,7 +118,8 @@ def test_daily_new_limit(signed_in, monkeypatch):
     queue = client.get(f"/api/queue?course={cid}").json()["items"]
     assert len(queue) == 2
     for item in queue:
-        client.post(f"/api/items/{item['id']}/review", json={"rating": 4})
+        client.post(f"/api/items/{item['id']}/review", json={"choice": 2})
+        client.post(f"/api/items/{item['id']}/review", json={"choice": 2})
     empty = client.get(f"/api/queue?course={cid}").json()
     assert empty["items"] == [] and empty["next"]
 
@@ -182,7 +182,7 @@ def test_new_material_creates_the_course_in_one_step(signed_in):
     r = client.post("/new", data={"course_name": "Renal", "text": NOTES}, follow_redirects=False)
     cid = course_id(r)
     assert "Renal" in client.get(f"/courses/{cid}").text
-    assert len(client.get(f"/api/queue?course={cid}").json()["items"]) == 5
+    assert len(client.get(f"/api/queue?course={cid}").json()["items"]) == 4
     # Adding to an existing course, and the two things that can be missing.
     r = client.post("/new", data={"course_id": str(cid), "text": NOTES}, follow_redirects=False)
     assert course_id(r) == cid
@@ -190,17 +190,12 @@ def test_new_material_creates_the_course_in_one_step(signed_in):
     assert "Name the course" in client.post("/new", data={"text": NOTES}).text
 
 
-def test_edit_card_and_question(signed_in):
+def test_edit_question(signed_in):
     client = signed_in
     cid = new_course(client)
     client.post(f"/courses/{cid}/sources", data={"text": NOTES})
     items = client.get(f"/api/queue?course={cid}").json()["items"]
-    card = next(i for i in items if i["kind"] == "card")
-    question = next(i for i in items if i["kind"] == "question")
-
-    r = client.put(f"/api/items/{card['id']}", json={"front": "New front", "back": "New back", "topic": "Fixed"})
-    assert r.json()["payload"] == {"front": "New front", "back": "New back"}
-    assert client.put(f"/api/items/{card['id']}", json={"front": " ", "back": "x"}).status_code == 422
+    question = items[0]
 
     choices = [{"text": f"Choice {n}", "why": "because"} for n in range(5)]
     body = {"stem": "New stem?", "choices": choices, "answer": 4, "explanation": "New."}
@@ -209,8 +204,8 @@ def test_edit_card_and_question(signed_in):
     assert client.post(f"/api/items/{question['id']}/review", json={"choice": 4}).json()["correct"] is True
     assert client.put(f"/api/items/{question['id']}", json={**body, "answer": 9}).status_code == 422
 
-    page = client.get(f"/courses/{cid}?tab=cards").text
-    assert "New front" in page and "data-edit=" in page
+    page = client.get(f"/courses/{cid}?tab=questions").text
+    assert "New stem?" in page and "data-edit=" in page
 
 
 LONG = "The superior gluteal nerve supplies gluteus medius and minimus. " * 6
@@ -243,7 +238,7 @@ def test_lecture_page_counts_as_recent_and_scopes_study(signed_in):
     side = c.get("/").text
     assert side.index("Hip joint") < side.index("Knee joint")  # opened last, so listed first
     queue = c.get(f"/api/queue?lecture={sid}").json()["items"]
-    assert len(queue) == 5
+    assert len(queue) == 4
     assert c.get(f"/study?lecture={sid}").status_code == 200
 
 
@@ -253,18 +248,18 @@ def test_tutor_test_logs_answers_without_rescheduling(signed_in):
     assert r.status_code == 303
     url = r.headers["location"]
     data = c.get("/api" + url).json()
-    assert data["mode"] == "tutor" and len(data["items"]) == 3 and data["secondsLeft"] is None
+    assert data["mode"] == "tutor" and len(data["items"]) == 6 and data["secondsLeft"] is None
     first, second = data["items"][0], data["items"][1]
     c.post(f"/api{url}/answer", json={"item": first["id"], "choice": first["payload"]["answer"]})
     c.post(f"/api{url}/answer", json={"item": first["id"], "choice": 0 if first["payload"]["answer"] else 1})
     c.post(f"/api{url}/answer", json={"item": second["id"], "choice": 0 if second["payload"]["answer"] else 1})
     assert c.post(f"/api{url}/finish").json()["url"] == url
     page = html.unescape(c.get(url).text)
-    assert "1 of 3 correct" in page and "Redo the 2 you missed" in page
+    assert "1 of 6 correct" in page and "Redo the 5 you missed" in page
     # still new: tests don't touch the schedule
     assert sum(1 for i in c.get("/api/queue").json()["items"] if i["kind"] == "question" and i["isNew"]) >= 1
     again = c.post(url + "/redo", follow_redirects=False).headers["location"]
-    assert len(c.get("/api" + again).json()["items"]) == 2
+    assert len(c.get("/api" + again).json()["items"]) == 5
     # "missed last time" now finds the one answered wrong
     r = c.post("/tests", data={"scope": ["1:1"], "which": "missed", "count": "0"}, follow_redirects=False)
     assert len(c.get("/api" + r.headers["location"]).json()["items"]) == 1
@@ -277,15 +272,15 @@ def test_timed_test_and_empty_scope(signed_in):
     r = c.post("/tests", data={"scope": ["1:1"], "count": "10", "mode": "timed"}, follow_redirects=False)
     url = r.headers["location"]
     data = c.get("/api" + url).json()
-    assert data["mode"] == "timed" and 0 < data["secondsLeft"] <= 270
+    assert data["mode"] == "timed" and 0 < data["secondsLeft"] <= 540
     item = data["items"][0]
     c.post(f"/api{url}/answer", json={"item": item["id"], "choice": 0})
     c.post(f"/api{url}/answer", json={"item": item["id"], "choice": item["payload"]["answer"]})  # may change
     assert "Getting your test ready" in c.get(url).text
     c.post(f"/api{url}/finish")
-    assert "1 of 3 correct" in html.unescape(c.get(url).text)
+    assert "1 of 6 correct" in html.unescape(c.get(url).text)
     assert c.post(f"/api{url}/answer", json={"item": item["id"], "choice": 0}).status_code == 409
-    assert "33%" in c.get("/tests").text
+    assert "17%" in c.get("/tests").text
 
 
 def test_tests_are_private(client):
@@ -319,9 +314,9 @@ def test_library_share_copy_and_privacy(client):
     r = c.post("/library/2/copy", follow_redirects=False)
     mine = r.headers["location"]
     page = html.unescape(c.get(mine).text)
-    assert "4 cards · 1 question" in page and "Copied from" in page and "Week 3" in page
+    assert "4 questions" in page and "Copied from" in page and "Week 3" in page
     assert c.post("/library/2/copy", follow_redirects=False).headers["location"] == mine  # only one copy
-    assert len(c.get("/api/queue?course=" + mine.rsplit("/", 1)[1]).json()["items"]) == 5
+    assert len(c.get("/api/queue?course=" + mine.rsplit("/", 1)[1]).json()["items"]) == 4
     c.post(mine + "/share")  # copies can't be re-shared
     assert main("/library").count("Shared by") == 1
     c.post("/logout")
@@ -414,7 +409,7 @@ def test_quick_tests_and_history(signed_in):
     assert "Quick tests" in page and "Mixed block" in page and "Pick up where you stopped" not in page
     url = c.post("/tests", data={"quick": "mixed"}, follow_redirects=False).headers["location"]
     data = c.get("/api" + url).json()
-    assert data["mode"] == "tutor" and len(data["items"]) == 3
+    assert data["mode"] == "tutor" and len(data["items"]) == 6
     assert "Pick up where you stopped" in html.unescape(c.get("/tests").text)
     first, *rest = data["items"]
     c.post(f"/api{url}/answer", json={"item": first["id"], "choice": (first["payload"]["answer"] + 1) % 4})
@@ -422,7 +417,7 @@ def test_quick_tests_and_history(signed_in):
         c.post(f"/api{url}/answer", json={"item": item["id"], "choice": item["payload"]["answer"]})
     c.post(f"/api{url}/finish")
     page = html.unescape(c.get("/tests").text)
-    assert "Tests finished" in page and "67%" in page and "Redo 1 missed" in page
+    assert "Tests finished" in page and "83%" in page and "Redo 1 missed" in page
     assert "Pick up where you stopped" not in page
     missed = c.post("/tests", data={"quick": "missed"}, follow_redirects=False).headers["location"]
     items = c.get("/api" + missed).json()["items"]
@@ -454,3 +449,22 @@ def test_both_looks_are_served(signed_in):
     signed_in.cookies.set("look", "paper")
     assert '<html lang="en" class="paper">' in signed_in.get("/").text
     assert signed_in.get("/static/css/paper.css").status_code == 200
+
+
+def test_old_flashcards_are_cleared_on_upgrade(signed_in, tmp_path):
+    """Databases from before the app went questions-only lose their flashcards, and only those."""
+    from sqlalchemy import text
+
+    from app.models import make_engine, upgrade
+
+    engine = make_engine(f"sqlite:///{tmp_path / 'test.db'}")
+    with engine.begin() as conn:
+        before = conn.execute(text("SELECT COUNT(*) FROM items")).scalar()
+        course, source = conn.execute(text("SELECT course_id, source_id FROM items LIMIT 1")).one()
+        conn.execute(text(
+            "INSERT INTO items (course_id, source_id, kind, topic, payload, state, reps, lapses, suspended, created_at) "
+            "VALUES (:c, :s, 'card', '', '{}', 'new', 0, 0, 0, '2026-01-01')"), {"c": course, "s": source})
+    upgrade(engine)
+    with engine.begin() as conn:
+        assert conn.execute(text("SELECT COUNT(*) FROM items")).scalar() == before
+        assert conn.execute(text("SELECT COUNT(*) FROM items WHERE kind = 'card'")).scalar() == 0

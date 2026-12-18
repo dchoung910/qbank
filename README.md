@@ -2,7 +2,6 @@
 
 A study app for medical students. Drop in a lecture, your notes or a textbook chapter and get:
 
-- **Flashcards**, one fact each
 - **Board-style questions** (USMLE/NBME-style vignettes, five options, an explanation for every option)
 - **An outline** of the high-yield points
 
@@ -24,7 +23,7 @@ Open http://127.0.0.1:8000 and create an account. A small hand-written sample co
 
 ### Turning on generation
 
-Writing cards and questions from your material uses the Claude API. Either sign in with `ant auth login`, or copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY`. Without it the app still runs; uploads are saved and can be retried once a key is in place.
+Writing practice questions from your material uses the Claude API. Either sign in with `ant auth login`, or copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY`. Without it the app still runs; uploads are saved and can be retried once a key is in place.
 
 Other settings (all optional) are listed in `.env.example`.
 
@@ -42,7 +41,7 @@ The tests use a stand-in generator, so they need no API key and make no network 
 |---|---|
 | `app/main.py` | Pages, JSON endpoints, and the background job that processes a source |
 | `app/ingest.py` | Text from PDF, PowerPoint, Word and plain-text files; splitting long sources |
-| `app/generate.py` | The Claude call and the prompt that writes the outline, cards and questions |
+| `app/generate.py` | The Claude call and the prompt that writes the outline and questions |
 | `app/srs.py` | Scheduling and the daily queue (due items plus a capped number of new ones) |
 | `app/models.py` | Tables: users, courses, sources, items, reviews |
 | `app/sample.py` | The sample course new accounts start with |

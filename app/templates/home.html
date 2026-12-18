@@ -9,9 +9,9 @@
     <div class="hero-text">
     <p class="label">{{ today }}</p>
     <h1>{{ greeting }}, <em>{{ user.name }}</em>.</h1>
-    {% set minutes = [((due + fresh) * 0.4) | round | int, 1] | max %}
+    {% set minutes = [((due + fresh) * 1.0) | round | int, 1] | max %}
     {% if due + fresh > 0 %}
-      <p class="lead"><b>{{ due + fresh }}</b> {{ "item" if due + fresh == 1 else "items" }} to study today, about {{ minutes }} {{ "minute" if minutes == 1 else "minutes" }}.</p>
+      <p class="lead"><b>{{ due + fresh }}</b> {{ "question" if due + fresh == 1 else "questions" }} to study today, about {{ minutes }} {{ "minute" if minutes == 1 else "minutes" }}.</p>
       <div class="hero-actions">
         <a class="btn btn-pill btn-lg" href="/study">Start today's review {{ icon("arrow-right") }}</a>
         <p class="hero-note" id="next-event" hidden></p>
@@ -23,7 +23,7 @@
         <p class="hero-note" id="next-event" hidden></p>
       </div>
     {% else %}
-      <p class="lead">Drop in your study material and your first cards and questions will be ready in a few minutes.</p>
+      <p class="lead">Drop in your study material and your first practice questions will be ready in a few minutes.</p>
       <div class="hero-actions">
         <a class="btn btn-pill btn-lg" href="/new">Add your first material {{ icon("arrow-right") }}</a>
       </div>
@@ -42,7 +42,7 @@
     <div class="home-drop-empty" id="home-drop-empty">
       <span class="drop-icon">{{ icon("upload", 26) }}</span>
       <h2>Drop study material here</h2>
-      <p>Lectures, notes or chapters, as PDF, PowerPoint, Word or text. Start a new course or add to one you have, and you'll get an outline, flashcards and board-style questions.</p>
+      <p>Lectures, notes or chapters, as PDF, PowerPoint, Word or text. Start a new course or add to one you have, and you'll get an outline and board-style practice questions.</p>
       <div class="drop-actions">
         <button class="btn btn-pill" type="button" id="home-choose">Choose files</button>
         <a class="text-link" href="/new">or paste text</a>
@@ -68,7 +68,7 @@
     </div>
     <p class="drop-busy" id="home-drop-busy" hidden>{{ icon("loader-circle", 18) }} <span>Uploading…</span></p>
     {% if not can_generate %}
-    <p class="drop-note">{{ icon("triangle-alert", 16) }} <span>Generation isn't connected yet. Add a Claude API key (<code>ANTHROPIC_API_KEY</code>) to turn material into cards and questions.</span></p>
+    <p class="drop-note">{{ icon("triangle-alert", 16) }} <span>Generation isn't connected yet. Add a Claude API key (<code>ANTHROPIC_API_KEY</code>) to turn material into practice questions.</span></p>
     {% endif %}
   </form>
 
@@ -163,7 +163,7 @@
               {% else %}<span class="state">Nothing yet</span>{% endif %}
             </div>
             <h3>{{ c.course.name }}</h3>
-            <p class="meta">{{ c.card }} {{ "card" if c.card == 1 else "cards" }} · {{ c.question }} {{ "question" if c.question == 1 else "questions" }}</p>
+            <p class="meta">{{ c.question }} {{ "question" if c.question == 1 else "questions" }}</p>
             <p class="card-globe"><canvas class="globe mini" data-total="{{ c.total }}" data-learned="{{ c.learned }}" role="img" aria-label="{{ c.learned }} of {{ c.total }} learned"></canvas>
               <span class="meta small"><b>{{ c.learned }}</b> of {{ c.total }} learned</span></p>
           </a>
@@ -191,7 +191,7 @@
             </div>
             {% endif %}
             <dl class="nums">
-              <div><dt class="label">Learned</dt><dd class="big">{{ learned }}</dd><dd class="sub">of {{ total }} cards and questions</dd></div>
+              <div><dt class="label">Learned</dt><dd class="big">{{ learned }}</dd><dd class="sub">of {{ total }} questions</dd></div>
               <div><dt class="label">Streak</dt><dd class="big">{{ streak }} <small>{{ "day" if streak == 1 else "days" }}</small></dd>
                 <dd class="sub streak-row" aria-label="Last 14 days">{% for on in last14 %}<i class="{{ 'on' if on }}{{ ' today' if loop.last }}"></i>{% endfor %}</dd></div>
               <div><dt class="label">Recall</dt><dd class="big">{% if accuracy is not none %}{{ accuracy }}%{% else %}–{% endif %}</dd><dd class="sub">{% if answered %}{{ recalled }} of {{ answered }} answers{% else %}No answers yet{% endif %}</dd></div>

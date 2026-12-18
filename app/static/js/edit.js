@@ -1,4 +1,4 @@
-// One-tap fixing: a dialog to edit a card or question in place.
+// One-tap fixing: a dialog to edit a question in place.
 // Usage: QBankEdit.open({ id, kind, topic, payload }, function (updated) { ... })
 window.QBankEdit = (function () {
   "use strict";
@@ -27,13 +27,11 @@ window.QBankEdit = (function () {
     const form = document.createElement("form");
     form.method = "dialog";
     const title = document.createElement("h2");
-    title.textContent = item.kind === "card" ? "Edit card" : "Edit question";
+    title.textContent = "Edit question";
     form.appendChild(title);
 
     const p = item.payload;
-    if (item.kind === "card") {
-      form.append(field("Front", "front", p.front, 3), field("Back", "back", p.back, 4));
-    } else {
+    {
       form.appendChild(field("Question", "stem", p.stem, 7));
       const set = document.createElement("fieldset");
       const legend = document.createElement("legend");
@@ -91,10 +89,7 @@ window.QBankEdit = (function () {
       e.preventDefault();
       const data = new FormData(form);
       const body = { topic: data.get("topic") };
-      if (item.kind === "card") {
-        body.front = data.get("front");
-        body.back = data.get("back");
-      } else {
+      {
         body.stem = data.get("stem");
         body.explanation = data.get("explanation");
         body.answer = Number(data.get("answer"));
