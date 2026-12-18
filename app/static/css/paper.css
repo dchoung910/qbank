@@ -1,0 +1,254 @@
+/* The notebook look: white grid paper with blue lines, ballpoint ink, highlighters and sticky notes.
+   Everything here is scoped to html.paper, so the lab look in app.css is untouched.
+   Colour keeps its meaning: blue pen = do this / due, yellow highlighter = exams and deadlines,
+   green = caught up or correct, pink = missed. */
+
+@font-face{font-family:"Caveat";font-style:normal;font-weight:400 700;font-display:swap;size-adjust:118%;
+  src:url("../fonts/caveat-latin-wght-normal.woff2") format("woff2")}
+@font-face{font-family:"Shantell Sans";font-style:normal;font-weight:300 800;font-display:swap;
+  src:url("../fonts/shantell-sans-latin-wght-normal.woff2") format("woff2")}
+
+html.paper{
+  --world:#fdfdfa; --paper:#1c2a5c; --main:#1c2a5c; --main-ink:#fff; --ink:#1c2a5c;
+  --dim:#5b6890; --muted:#55608a; --faint:#8d98bb; --line:#b9c6e6; --soft:#eaf1ff;
+  --bg:#fffef6; --card:#fffef6;
+  --pen:#2a5bd7; --h-em:#2a5bd7; --sky-deep:#2a5bd7;
+  --sky:#c3d9ff; --sun:#ffe873; --sage:#c5efba; --coral:#ffc2d1; --lilac:#dccbff;
+  --ok:#1b7a43; --ok-bg:#d9f5d0; --bad:#c62a47; --bad-bg:#ffe0e6; --warn:#8a5a00;
+  --w:28,42,92; --p:28,42,92;
+  --glass:rgba(42,91,215,.06); --glass-2:rgba(42,91,215,.13); --glass-line:rgba(28,42,92,.3);
+  --globe-on:42,91,215; --globe-off:120,138,185;
+  --serif:"Caveat","Shantell Sans","Comic Sans MS",cursive;
+  --sans:"Shantell Sans","Instrument Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --read:"Instrument Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --wob:255px 15px 225px 15px/15px 225px 15px 255px;
+  --wob-card:14px 26px 12px 22px/22px 12px 26px 14px;
+  --grid:rgba(64,128,230,.2);
+  color-scheme:light;
+}
+
+/* ------------------------------------------------------------------- paper */
+html.paper body.world,html.paper body.world:has(> main.home){color-scheme:light;background-color:var(--world);
+  background-image:
+    linear-gradient(rgba(64,128,230,.16) 1.5px,transparent 1.5px),
+    linear-gradient(90deg,rgba(64,128,230,.16) 1.5px,transparent 1.5px),
+    linear-gradient(var(--grid) 1px,transparent 1px),
+    linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:120px 120px,120px 120px,24px 24px,24px 24px;background-attachment:fixed}
+html.paper body.entering::after{background:#fff}
+
+/* ----------------------------------------------------------------- writing */
+html.paper h1,html.paper h2,html.paper h3{font-weight:700;letter-spacing:0}
+html.paper .label{font:600 13px/1.4 var(--sans);text-transform:none;letter-spacing:0}
+html.paper h1 em{font-style:normal;font-weight:700;color:var(--pen);
+  text-decoration:underline wavy var(--pen) 2px;text-underline-offset:.14em}
+html.paper .crumbs h1{font-family:var(--sans);font-weight:700}
+html.paper .lead,html.paper .hero .lead{color:rgba(var(--w),.8)}
+/* long reading stays in a plain face */
+html.paper .study-main,html.paper .sheet,html.paper dialog.edit{--sans:var(--read);font-family:var(--read)}
+html.paper .card-front{font-weight:600;letter-spacing:0;line-height:1.15}
+html.paper .widget-head h2{font:700 27px/1.1 var(--serif)}
+html.paper .widget.open .widget-head h2{font:700 clamp(44px,6vw,76px)/1 var(--serif)}
+html.paper .wordmark{font-weight:700;font-size:32px;line-height:.8;color:var(--pen)}
+html.paper .big,html.paper .quick-n,html.paper .score,html.paper .wlist-score,html.paper .done-stats dd{font-weight:700;letter-spacing:0}
+html.paper .build-label b,html.paper .mode b,html.paper .size-opt b,html.paper .cal-nav p,html.paper .cal-picked h3{font-weight:700;font-size:24px}
+
+/* ----------------------------------------------------------------- buttons */
+html.paper .btn{border:2px solid var(--ink);border-radius:var(--wob);font-weight:700;
+  box-shadow:3px 3px 0 var(--ink);transition:translate .12s,box-shadow .12s,background-color .15s,rotate .12s}
+html.paper .btn:hover:not([disabled]){translate:-1px -1px;box-shadow:4px 4px 0 var(--ink);rotate:-.6deg}
+html.paper .btn:active:not([disabled]){translate:2px 2px;box-shadow:1px 1px 0 var(--ink)}
+html.paper .world .btn-pill,html.paper .world .btn-solid,html.paper .world .btn-pill:hover{background:#fff;color:var(--ink)}
+html.paper .world .btn-pill.btn-lg,html.paper .world .btn-pill.btn-lg:hover,html.paper .world .btn-go,
+html.paper .study-card .btn-main,html.paper dialog.edit .btn-main,html.paper .world .resume .btn{background:var(--pen);color:#fff}
+html.paper .world .btn-ghost,html.paper .study-card .btn-quiet,html.paper dialog.edit .btn-quiet{background:transparent;color:var(--ink);
+  border:2px dashed rgba(var(--w),.55);box-shadow:none}
+html.paper .world .btn-ghost:hover,html.paper .study-card .btn-quiet:hover{background:var(--glass-2);border-color:var(--ink);box-shadow:none;translate:none}
+html.paper a.top-new[aria-current]{background:var(--sky);color:var(--ink);box-shadow:3px 3px 0 var(--ink)}
+html.paper .icon-btn{border-radius:var(--wob)}
+html.paper .tool-btn{border:2px solid var(--ink);border-radius:var(--wob);background:#fff}
+html.paper .tool-btn:hover{border-color:var(--pen);color:var(--pen)}
+html.paper .tool-btn.on{color:var(--ok);border-color:var(--ok)}
+html.paper .tray-chip{background:#fff;border:2px solid var(--ink);border-radius:var(--wob)}
+
+/* ------------------------------------------------------------------ fields */
+html.paper .world input,html.paper .world textarea,html.paper .world select{background-color:#fff;border:2px solid rgba(var(--w),.7);border-radius:var(--wob)}
+html.paper .world textarea{border-radius:var(--wob-card)}
+html.paper .world input:focus,html.paper .world textarea:focus,html.paper .world select:focus{background-color:#fff;border-color:var(--pen);box-shadow:3px 3px 0 var(--sky)}
+html.paper .world select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%231c2a5c' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center}
+html.paper .world select option{background:#fff}
+html.paper .world .sort select{background:none;border:0;box-shadow:none}
+html.paper .world .check input,html.paper .world .mode input{accent-color:var(--pen);border:0;box-shadow:none}
+html.paper .world .cal-field input{color-scheme:light}
+html.paper .world .file-week input{color:var(--ink);background:var(--soft)}
+html.paper .sort-wide{border:2px solid rgba(var(--w),.5);border-radius:var(--wob)}
+
+/* ------------------------------------------------------ menu and top bar */
+html.paper .side{background:rgba(255,255,255,.9);border-right:2px solid #ff9db0;box-shadow:5px 0 0 -3px #ffc4cf}
+html.paper .top-nav{background:rgba(253,253,250,.88);border-bottom:2px solid var(--ink)}
+html.paper .side-link{font-weight:500;border-radius:var(--wob);color:var(--ink)}
+html.paper .side-link[aria-current]{background:var(--sky);font-weight:700}
+html.paper .side-link .n{color:var(--dim)}
+html.paper .side-link .n.on{background:var(--pen);color:#fff;border-radius:var(--wob)}
+html.paper .side-course .chip,html.paper .w-courses .course-card .chip{background:#fff;color:var(--ink);border:2px solid var(--ink);border-radius:var(--wob)}
+html.paper .side-bottom{border-top:2px dashed rgba(var(--w),.3)}
+html.paper .search-results,html.paper .pop-panel{background:#fff;border:2px solid var(--ink);border-radius:var(--wob-card);box-shadow:5px 5px 0 rgba(42,91,215,.28)}
+html.paper .side-scrim{background:rgba(28,42,92,.35)}
+@media (max-width:900px){html.paper .side{background:#fff;box-shadow:0 0 60px rgba(28,42,92,.25)}}
+
+/* ------------------------------------------------------------------- cards */
+html.paper .glass,html.paper .widget,html.paper .auth-form,html.paper .sheet,html.paper .new-page .paste{
+  background:#fff;border:2px solid var(--ink);border-radius:var(--wob-card);
+  box-shadow:5px 5px 0 rgba(42,91,215,.22);backdrop-filter:none;-webkit-backdrop-filter:none}
+html.paper .sheet{background:var(--card)}
+html.paper .drop,html.paper .bigdrop{background:rgba(195,217,255,.28);border:2.5px dashed var(--pen);border-radius:var(--wob-card);
+  box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+html.paper .home-drop:hover,html.paper .bigdrop:hover{background:rgba(195,217,255,.5);border-color:var(--pen)}
+html.paper .drop.over,html.paper .bigdrop.over{background:var(--sky);border-style:solid;border-color:var(--ink)}
+html.paper .drop-icon,html.paper .bigdrop-icon{background:#fff;border:2px solid var(--ink);color:var(--pen)}
+html.paper .course-band,html.paper .course-band.glass{background:none;border:0;box-shadow:none}
+html.paper .widget.open{border:0;border-radius:0;box-shadow:none;background-color:var(--world);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+html.paper .editing .widget{border-style:dashed;border-color:var(--pen)}
+html.paper .widget-more,html.paper .nums .big small,html.paper .stats .big small,html.paper .cal-rows .when a{color:var(--pen)}
+html.paper .bigdrop-files li{background:#fff;color:var(--ink);border:2px solid var(--ink);border-radius:var(--wob)}
+html.paper .bigdrop-files .icon-btn{color:var(--ink)}
+html.paper .source-icon{background:var(--sky);border-radius:var(--wob);color:var(--ink)}
+html.paper .danger,html.paper .source .meta.error{color:var(--bad)}
+
+/* home course cards: small white cards that lift like paper */
+html.paper .w-courses .course-card,html.paper .w-courses a.course-card:hover{background:#fff;border:2px solid var(--ink);border-radius:var(--wob-card);color:var(--ink);box-shadow:3px 3px 0 rgba(28,42,92,.16)}
+html.paper .w-courses a.course-card{transition:translate .15s,rotate .15s,box-shadow .15s}
+html.paper .w-courses a.course-card:hover{translate:-2px -2px;rotate:-.7deg;box-shadow:6px 6px 0 var(--sky)}
+html.paper .w-courses .course-card .meta{color:var(--dim)}
+html.paper .course-add{border:2.5px dashed rgba(var(--w),.4);border-radius:var(--wob-card)}
+html.paper .course-add:hover{border-color:var(--pen);color:var(--pen)}
+html.paper .state{border:2px solid rgba(var(--w),.35);border-radius:var(--wob);color:var(--dim)}
+html.paper .state-due{background:var(--sky);border-color:var(--ink);color:var(--ink)}
+html.paper .state-ok{color:var(--ok);border-color:var(--ok);background:var(--ok-bg)}
+
+/* sticky notes: library tiles, quick tests, the resume banner */
+html.paper .library .course-grid .course-card,html.paper .quick-card,html.paper .resume{position:relative;border:0;border-radius:2px 2px 16px 2px/2px 2px 22px 2px;
+  box-shadow:2px 5px 0 rgba(28,42,92,.16),0 14px 18px -12px rgba(28,42,92,.35)}
+html.paper .library .course-grid .course-card::before,html.paper .quick-card:not([disabled])::before,html.paper .resume::before{content:"";position:absolute;top:-11px;left:50%;
+  width:74px;height:22px;margin-left:-37px;background:rgba(150,185,245,.55);border-left:1px dashed rgba(255,255,255,.8);border-right:1px dashed rgba(255,255,255,.8);rotate:-2.5deg}
+html.paper .library .course-grid .course-card,html.paper .library .course-grid a.course-card:hover{background:var(--tone,var(--sun));color:var(--ink)}
+html.paper .library .course-grid > :nth-child(odd){rotate:-.8deg}
+html.paper .library .course-grid > :nth-child(even){rotate:.7deg}
+html.paper .library .course-grid a.course-card:hover{rotate:0deg;translate:0 -4px}
+html.paper .quick form:nth-child(odd) .quick-card{rotate:-.9deg}
+html.paper .quick form:nth-child(even) .quick-card{rotate:.8deg}
+html.paper .quick-card:hover:not([disabled]){rotate:0deg}
+html.paper .quick-card[disabled]{box-shadow:none;border:2.5px dashed rgba(var(--w),.3);border-radius:var(--wob-card)}
+html.paper .course-grid .course-card .pill-count{color:#fff}
+html.paper .resume{border-radius:2px 2px 16px 2px/2px 2px 22px 2px}
+html.paper .resume::before{left:72px}
+html.paper .resume-icon{background:rgba(255,255,255,.6);border-radius:var(--wob)}
+
+/* -------------------------------------------------------------------- tabs */
+html.paper .tabs{border-bottom:2px solid rgba(var(--w),.25)}
+html.paper .tabs a{margin-bottom:-2px;border-bottom-width:4px;font-weight:600}
+html.paper .tabs a[aria-current]{border-bottom-color:var(--pen);font-weight:700}
+html.paper .list-head span{border-radius:var(--wob)}
+
+/* ---------------------------------------------------------------- calendar */
+html.paper .cal-day{border:1.5px dashed rgba(var(--w),.38)}
+html.paper .cal-day.blank{border:0}
+html.paper .cal-day.studied{border:0;color:var(--ink);
+  background:repeating-linear-gradient(-45deg,rgba(42,91,215,.3) 0 1.5px,transparent 1.5px 5px)}
+html.paper .k-studied{background:repeating-linear-gradient(-45deg,rgba(42,91,215,.55) 0 1.5px,transparent 1.5px 4px)}
+html.paper .cal-day.event{background:var(--sun);border:2px solid var(--ink);border-radius:var(--wob)}
+html.paper .k-event{border:1.5px solid var(--ink)}
+html.paper .cal-day i,html.paper .k-due{background:var(--pen)}
+html.paper .cal-day.today{border:2.5px solid var(--pen);color:var(--pen)}
+html.paper .cal-day.today.studied{border:0;box-shadow:0 0 0 2px #fff,0 0 0 4.5px var(--pen)}
+html.paper .cal-day.today.event{border:2px solid var(--ink);box-shadow:0 0 0 2px #fff,0 0 0 4.5px var(--pen);color:var(--ink)}
+html.paper .k-today{border-color:var(--pen)}
+html.paper .cal-add{background:var(--soft);border:2px dashed rgba(var(--w),.35);border-radius:var(--wob-card)}
+html.paper .cal-kinds span{border:2px solid rgba(var(--w),.4);border-radius:var(--wob)}
+html.paper .cal-kinds input:checked + span{border-color:var(--ink)}
+
+/* ----------------------------------------------------------------- numbers */
+html.paper .reward-line{color:var(--ink);font-weight:700;align-self:flex-start;
+  background:linear-gradient(transparent 12%,var(--sun) 12%,var(--sun) 88%,transparent 88%);padding:0 .3em;border-radius:3px;rotate:-.6deg}
+html.paper .bar{height:10px;background:#fff;border:1.5px solid var(--ink);border-radius:var(--wob);overflow:hidden}
+html.paper .bar i,html.paper .w-courses .course-card .bar i{background:repeating-linear-gradient(-45deg,var(--pen) 0 2px,rgba(42,91,215,.45) 2px 4px)}
+html.paper .milestone .bar{background:#fff}
+html.paper .milestone .bar i{background:var(--sun)}
+html.paper .nums .up{color:var(--ok)}
+html.paper .trend i{background:rgba(var(--w),.3);border-radius:3px 4px 0 0}
+html.paper .trend i:last-child{background:var(--pen)}
+html.paper .streak-row i.on{background:var(--pen)}
+html.paper .wlist-n{background:var(--pen);color:#fff;border-radius:var(--wob)}
+html.paper .wlist a,html.paper .cal-rows li{border-bottom:1.5px dashed rgba(var(--w),.25)}
+html.paper .build-row{border-bottom:1.5px dashed rgba(var(--w),.25)}
+
+/* ------------------------------------------------- study and test sheets */
+html.paper .study-card{--bg:var(--card);border:2px solid var(--ink);border-radius:var(--wob-card);box-shadow:7px 7px 0 rgba(42,91,215,.22);overflow:hidden}
+html.paper .study-card:has(.exam) .study-actions{border-top:2px solid var(--ink);background:var(--soft)}
+html.paper .study-progress{height:10px;background:#fff;border:1.5px solid var(--ink);border-radius:var(--wob)}
+html.paper .study-progress i,html.paper .sec i{background:var(--pen)}
+html.paper .sec{border:2px solid rgba(var(--w),.35);border-radius:var(--wob);background:#fff}
+html.paper .sec[aria-current]{border-color:var(--ink);background:var(--sky);font-weight:700}
+html.paper .sec.complete i{background:var(--ok)}
+html.paper .clock{border:2px solid var(--ink);border-radius:var(--wob);background:#fff}
+html.paper .clock.low{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+html.paper .choice{border:2px solid var(--line);border-radius:var(--wob-card);background:#fff}
+html.paper .choice:hover:not([disabled]){border-color:var(--pen);background:var(--soft)}
+html.paper .choice .letter{border:2px solid var(--ink);border-radius:var(--wob);color:var(--ink);font-family:var(--serif);font-size:19px;font-weight:700}
+html.paper .choice[aria-pressed="true"]{border-color:var(--pen);box-shadow:3px 3px 0 var(--sky);background:var(--soft)}
+html.paper .choice[aria-pressed="true"] .letter{background:var(--pen);border-color:var(--pen);color:#fff}
+html.paper .choice.right{border-color:var(--ok);background:var(--ok-bg);box-shadow:none}
+html.paper .choice.right .letter{background:var(--ok);border-color:var(--ok);color:#fff}
+html.paper .choice.wrong{border-color:var(--bad);background:var(--bad-bg);box-shadow:none}
+html.paper .choice.wrong .letter{background:var(--bad);border-color:var(--bad);color:#fff}
+html.paper .rating{border:2px solid var(--line);border-radius:var(--wob-card);background:#fff}
+html.paper .rating:hover{border-color:var(--pen);background:var(--soft)}
+html.paper .rating.good{border-color:var(--pen)}
+html.paper .rating.good b{color:var(--pen)}
+html.paper .rating b{font-family:"Shantell Sans",var(--read);font-weight:700}
+html.paper .size-opt{border:2px solid var(--ink);border-radius:var(--wob-card);background:#fff}
+html.paper .size-opt:hover,html.paper .size-opt:focus-visible{background:var(--sky)}
+html.paper .sheet ::selection,html.paper .study-card ::selection{background:var(--sun);color:var(--ink)}
+html.paper .world ::selection{background:var(--sun);color:var(--ink)}
+html.paper .verdict{font-family:var(--serif);font-size:26px;font-weight:700}
+html.paper .verdict span{font-family:var(--read)}
+html.paper .tag{border-radius:var(--wob);text-transform:none;letter-spacing:0;font-size:12px}
+html.paper .done h1 em{color:var(--pen)}
+html.paper kbd{border-radius:var(--wob)}
+html.paper .qnav button{border:2px solid rgba(var(--w),.4);border-radius:var(--wob);background:#fff}
+html.paper .qnav button.answered{background:var(--sky);color:var(--ink);border-color:var(--ink)}
+html.paper .qnav button.right{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+html.paper .qnav button.wrong{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+html.paper .qnav button[aria-current]{outline:2.5px solid var(--pen);outline-offset:2px}
+
+/* ------------------------------------------------------------ test builder */
+html.paper .chip-check span,html.paper .seg span{border:2px solid rgba(var(--w),.4);border-radius:var(--wob);background:#fff;color:var(--ink)}
+html.paper .chip-check input:checked + span,html.paper .seg input:checked + span{background:var(--pen);border-color:var(--ink);color:#fff}
+html.paper .mode{border:2px solid rgba(var(--w),.4);border-radius:var(--wob-card);background:#fff;color:var(--dim)}
+html.paper .mode:has(input:checked){border-color:var(--ink);background:var(--sky);color:var(--ink);box-shadow:3px 3px 0 var(--ink)}
+html.paper .chip-quiet,html.paper .home-drop-ready li,html.paper .drop-note code{border-radius:var(--wob)}
+
+/* ------------------------------------------------------------- edit dialog */
+html.paper dialog.edit{background:var(--card);color:var(--ink);border:2px solid var(--ink);border-radius:var(--wob-card);box-shadow:8px 8px 0 rgba(28,42,92,.3)}
+html.paper dialog.edit::backdrop{background:rgba(28,42,92,.4)}
+html.paper dialog.edit h2{color:var(--ink)}
+html.paper dialog.edit .label{color:var(--muted)}
+html.paper dialog.edit input:not([type=radio]),html.paper dialog.edit textarea{background:#fff;color:var(--ink);border:2px solid var(--line);border-radius:12px}
+html.paper .edit-actions{background:linear-gradient(transparent,var(--card) 30%)}
+
+/* the board-style question: plain rows, pen-circled letters, a marked verdict */
+html.paper .exam .choice,html.paper .exam .choice:hover:not([disabled]){border:2px solid transparent;border-radius:var(--wob);background:none;box-shadow:none}
+html.paper .exam .choice:hover:not([disabled]){background:var(--soft)}
+html.paper .exam .choice .letter{width:30px;height:30px;border-radius:50% 46% 52% 48%/48% 52% 46% 50%}
+html.paper .exam .choice[aria-pressed="true"]{border-color:var(--pen);background:var(--soft);box-shadow:none}
+html.paper .exam .choice.right{border-color:var(--ok);background:var(--ok-bg)}
+html.paper .exam .choice.wrong{border-color:var(--bad);background:var(--bad-bg)}
+html.paper .exam .verdict{font-family:var(--read);font-size:15px;font-weight:400;border-left-width:5px;border-radius:3px 12px 10px 3px;background:var(--soft)}
+html.paper .exam .verdict b{font:700 26px/1 var(--serif)}
+html.paper .exam-x{border-left:2px dashed rgba(var(--w),.3)}
+html.paper .exam-tab{font:700 22px/1 var(--serif);color:var(--ink);border:0;padding:0 .3em;border-radius:3px;
+  background:linear-gradient(transparent 14%,var(--sun) 14%,var(--sun) 86%,transparent 86%);rotate:-.8deg}
+html.paper .exam-topic{border-top:1.5px dashed rgba(var(--w),.3)}
+@media (max-width:900px){html.paper .exam-x{border-left:0;border-top:2px dashed rgba(var(--w),.3)}}

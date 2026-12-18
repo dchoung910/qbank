@@ -443,3 +443,14 @@ def test_build_a_test_from_a_course_is_focused_on_it(signed_in):
     page = html.unescape(signed_in.get("/tests?course=1").text)
     assert "Test Sample: Gluteal region" in page and "Quick tests" not in page
     assert "Quick tests" in html.unescape(signed_in.get("/tests").text)
+
+
+def test_both_looks_are_served(signed_in):
+    """The notebook look is a second stylesheet switched by a cookie; the lab look is the default."""
+    page = signed_in.get("/").text
+    assert "/static/css/paper.css" in page and "/static/js/look.js" in page
+    assert 'data-look="paper"' in page
+    assert '<html lang="en">' in page
+    signed_in.cookies.set("look", "paper")
+    assert '<html lang="en" class="paper">' in signed_in.get("/").text
+    assert signed_in.get("/static/css/paper.css").status_code == 200

@@ -41,6 +41,10 @@
   </nav>
 
   <div class="side-bottom">
+    <div class="look" role="group" aria-label="Look">
+      <button type="button" data-look="lab" title="Lab look" aria-pressed="true">{{ icon("flask-conical", 16) }}<span>Lab</span></button>
+      <button type="button" data-look="paper" title="Notebook look" aria-pressed="false">{{ icon("notebook-pen", 16) }}<span>Notebook</span></button>
+    </div>
     <div class="side-user">
       <span class="label who">{{ user.name }}</span>
       <form method="post" action="/logout"><button class="link-btn" type="submit" title="Sign out"><span class="so-text">Sign out</span><span class="so-icon">{{ icon("log-out", 18) }}</span></button></form>

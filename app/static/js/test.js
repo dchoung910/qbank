@@ -75,8 +75,7 @@
     const revealed = !timed && answered(item);
     const chosen = answers[item.id];
     const kicker =
-      '<div class="kicker"><span class="label">Question ' + (index + 1) + "</span>" +
-      (item.topic && revealed ? '<i class="dot"></i><span class="label">' + esc(item.topic) + "</span>" : "") +
+      '<div class="kicker"><span class="label">Question ' + (index + 1) + " of " + items.length + "</span>" +
       '<i class="dot"></i><span class="label">' + esc(item.course) + "</span></div>";
     const choices = item.payload.choices
       .map((c, n) => {
@@ -86,36 +85,46 @@
         const pressed = !revealed && chosen === n;
         return (
           '<li><button class="' + cls + '" type="button" data-choice="' + n + '" aria-pressed="' + pressed + '"' +
-          (revealed ? " disabled" : "") + '><span class="letter">' + LETTERS[n] + '</span><span class="text">' + md(c.text) +
-          (revealed && c.why ? '<span class="why">' + md(c.why) + "</span>" : "") + "</span></button></li>"
+          (revealed ? " disabled" : "") + '><span class="letter">' + LETTERS[n] + '</span><span class="text">' + md(c.text) + "</span></button></li>"
         );
       })
       .join("");
-    let html = kicker + '<p class="stem">' + md(item.payload.stem) + "</p>";
+    // Board-exam layout: the question on the left; once answered, the explanation opens on the right.
+    let html = '<div class="exam' + (revealed ? " revealed" : "") + '"><div class="exam-q">' + kicker +
+      '<p class="stem">' + md(item.payload.stem) + '</p><ol class="choices">' + choices + "</ol>";
     if (revealed) {
       const right = chosen === item.payload.answer;
       html +=
-        '<p class="verdict ' + (right ? "right" : "wrong") + '">' +
-        (right ? icon("icon-check") + " Correct" : icon("icon-x") + " Incorrect <span>The answer is " + LETTERS[item.payload.answer] + ".</span>") + "</p>";
+        '<p class="verdict ' + (right ? "right" : "wrong") + '"><b>' +
+        (right ? icon("icon-check") + " Correct" : icon("icon-x") + " Incorrect") + "</b>" +
+        "<span>" + (right ? "You chose " : "You chose " + LETTERS[chosen] + ". The answer is ") + LETTERS[item.payload.answer] + ".</span>" +
+        (item.payload.difficulty ? '<span class="tag">' + esc(item.payload.difficulty) + "</span>" : "") + "</p>";
     }
-    html += '<ol class="choices">' + choices + "</ol>";
+    html += "</div>";
     if (revealed) {
-      html += '<section class="explanation"><p class="label">Explanation</p><p>' + md(item.payload.explanation) + "</p></section>";
+      const whys = item.payload.choices
+        .map((c, n) => (c.why ? "<p><b>Choice " + LETTERS[n] + (n === item.payload.answer ? " (correct)" : "") + ".</b> " + md(c.why) + "</p>" : ""))
+        .join("");
+      html +=
+        '<aside class="exam-x" aria-label="Explanation"><p class="exam-tab">Explanation</p>' +
+        '<section class="explanation"><p>' + md(item.payload.explanation) + "</p>" + whys + "</section>" +
+        (item.topic ? '<p class="exam-topic"><span class="label">Topic</span> ' + esc(item.topic) + "</p>" : "") + "</aside>";
     }
+    html += "</div>";
     stage.innerHTML = html;
     stage.scrollTop = 0;
     window.scrollTo({ top: 0 });
     stage.querySelectorAll("[data-choice]").forEach((b) => b.addEventListener("click", () => choose(Number(b.dataset.choice))));
 
     const last = index === items.length - 1;
-    const back = index > 0 ? '<button class="btn btn-quiet" type="button" id="prev">' + icon("icon-back") + " Back</button>" : "<span></span>";
-    if (timed) {
-      setActions(back + '<button class="btn btn-main" type="button" id="next">' + (last ? "Finish test" : "Next " + icon("icon-arrow")) + "</button>");
-    } else if (revealed) {
-      setActions(back + '<button class="btn btn-main" type="button" id="next">' + (last ? "See results" : "Next " + icon("icon-arrow")) + "</button>");
-    } else {
-      setActions(back + '<button class="btn btn-main" type="button" id="submit" disabled>Submit <kbd>Enter</kbd></button>');
-    }
+    const end = '<button class="btn btn-quiet" type="button" id="finish">End test</button>';
+    const back = '<button class="btn btn-quiet" type="button" id="prev"' + (index > 0 ? "" : " disabled") + ">" + icon("icon-back") + " Previous</button>";
+    let main;
+    if (timed) main = '<button class="btn btn-main" type="button" id="next">' + (last ? "Finish test" : "Next " + icon("icon-arrow")) + "</button>";
+    else if (revealed) main = '<button class="btn btn-main" type="button" id="next">' + (last ? "See results" : "Next " + icon("icon-arrow")) + "</button>";
+    else main = '<button class="btn btn-main" type="button" id="submit" disabled>Submit <kbd>Enter</kbd></button>';
+    setActions(end + '<span class="exam-nav">' + back + main + "</span>");
+    document.getElementById("finish").addEventListener("click", () => finish(false));
     const prev = document.getElementById("prev");
     if (prev) prev.addEventListener("click", () => show(index - 1));
     const next = document.getElementById("next");
@@ -174,8 +183,6 @@
       document.getElementById("retry").addEventListener("click", () => finish(true));
     }
   }
-  document.getElementById("finish").addEventListener("click", () => finish(false));
-
   function tick() {
     const left = Math.max(0, Math.round((deadline - Date.now()) / 1000));
     const m = Math.floor(left / 60), s = left % 60;

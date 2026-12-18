@@ -12,7 +12,6 @@
     <div class="study-meta">
       {% if test.mode == "timed" %}<p class="clock" id="clock" aria-label="Time left">{{ icon("timer", 18) }} <span>–:––</span></p>{% endif %}
       <p class="label" id="count" aria-live="polite"></p>
-      <button class="text-link" type="button" id="finish">Finish test</button>
     </div>
   </header>
   <div class="study-progress" role="progressbar" aria-label="Test progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="progress-fill"></i></div>

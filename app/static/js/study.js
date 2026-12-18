@@ -210,7 +210,8 @@
           '<span class="letter">' + LETTERS[i] + '</span><span class="text">' + md(c.text) + "</span></button></li>"
       )
       .join("");
-    stage.innerHTML = kicker(item) + '<p class="stem">' + md(item.payload.stem) + '</p><ol class="choices">' + choices + "</ol>";
+    stage.innerHTML = '<div class="exam"><div class="exam-q">' + kicker(item) + '<p class="stem">' + md(item.payload.stem) +
+      '</p><ol class="choices">' + choices + "</ol></div></div>";
     setActions(
       '<span class="hint-row" style="margin:0"><span>Pick with <kbd>A</kbd>–<kbd>E</kbd></span></span>' +
         '<button class="btn btn-main" id="submit" type="button" disabled>Submit <kbd>Enter</kbd></button>'
@@ -241,21 +242,29 @@
       b.setAttribute("aria-pressed", "false");
       if (i === answer) b.classList.add("right");
       else if (i === item.chosen) b.classList.add("wrong");
-      const why = item.payload.choices[i].why;
-      if (why) b.querySelector(".text").insertAdjacentHTML("beforeend", '<span class="why">' + md(why) + "</span>");
     });
 
     const verdict = document.createElement("p");
     verdict.className = "verdict " + (correct ? "right" : "wrong");
-    verdict.innerHTML = correct
-      ? icon("icon-check") + " Correct"
-      : icon("icon-x") + " Incorrect <span>The answer is " + LETTERS[answer] + ".</span>";
-    stage.querySelector(".choices").before(verdict);
+    verdict.innerHTML =
+      "<b>" + (correct ? icon("icon-check") + " Correct" : icon("icon-x") + " Incorrect") + "</b><span>" +
+      (correct ? "You chose " : "You chose " + LETTERS[item.chosen] + ". The answer is ") + LETTERS[answer] + ".</span>" +
+      (item.payload.difficulty ? '<span class="tag">' + esc(item.payload.difficulty) + "</span>" : "");
+    stage.querySelector(".exam-q").appendChild(verdict);
 
-    const explanation = document.createElement("section");
-    explanation.className = "explanation";
-    explanation.innerHTML = '<p class="label">Explanation</p><p>' + md(item.payload.explanation) + "</p>";
-    stage.appendChild(explanation);
+    // The explanation opens beside the question, as on a board-exam practice test.
+    const whys = item.payload.choices
+      .map((c, i) => (c.why ? "<p><b>Choice " + LETTERS[i] + (i === answer ? " (correct)" : "") + ".</b> " + md(c.why) + "</p>" : ""))
+      .join("");
+    const explanation = document.createElement("aside");
+    explanation.className = "exam-x";
+    explanation.setAttribute("aria-label", "Explanation");
+    explanation.innerHTML =
+      '<p class="exam-tab">Explanation</p><section class="explanation"><p>' + md(item.payload.explanation) + "</p>" + whys + "</section>" +
+      (item.topic ? '<p class="exam-topic"><span class="label">Topic</span> ' + esc(item.topic) + "</p>" : "");
+    const exam = stage.querySelector(".exam");
+    exam.classList.add("revealed");
+    exam.appendChild(explanation);
 
     const guess =
       correct && !practice

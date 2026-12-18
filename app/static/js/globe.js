@@ -52,6 +52,16 @@
   let dragging = false;
   let lastX = 0;
 
+  // Dot colours come from the stylesheet, so each look can ink the globe its own way.
+  let on = "246,236,201", off = "163,156,136";
+  function colours() {
+    const css = getComputedStyle(canvas);
+    on = css.getPropertyValue("--globe-on").trim() || on;
+    off = css.getPropertyValue("--globe-off").trim() || off;
+  }
+  colours();
+  window.addEventListener("qbank-look", () => { colours(); draw(); });
+
   function draw() {
     ctx.clearRect(0, 0, size, size);
     const radius = size * 0.44;
@@ -69,15 +79,15 @@
       if (p.kind === 2) {
         alpha = 0.25 + 0.75 * depth;
         r = 1.5 + 1.5 * depth;
-        ctx.fillStyle = "rgba(246,236,201," + alpha.toFixed(3) + ")";
+        ctx.fillStyle = "rgba(" + on + "," + alpha.toFixed(3) + ")";
       } else if (p.kind === 1) {
         alpha = 0.18 + 0.5 * depth;
         r = 1.2 + 1.1 * depth;
-        ctx.fillStyle = "rgba(163,156,136," + alpha.toFixed(3) + ")";
+        ctx.fillStyle = "rgba(" + off + "," + alpha.toFixed(3) + ")";
       } else {
         alpha = 0.1 + 0.3 * depth;
         r = 0.8 + 0.8 * depth;
-        ctx.fillStyle = "rgba(163,156,136," + alpha.toFixed(3) + ")";
+        ctx.fillStyle = "rgba(" + off + "," + alpha.toFixed(3) + ")";
       }
       ctx.beginPath();
       ctx.arc(cx + x * radius, cy - y * radius, r * SCALE, 0, Math.PI * 2);

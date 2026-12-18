@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en"{% if request is defined and request.cookies.get("look") == "paper" %} class="paper"{% endif %}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -8,6 +8,8 @@
 <link rel="preload" href="/static/fonts/neue-regrade-regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/static/fonts/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/css/app.css">
+<link rel="stylesheet" href="/static/css/paper.css">
+<script src="/static/js/look.js"></script>
 <script>document.cookie = "tzo=" + new Date().getTimezoneOffset() + ";path=/;max-age=31536000;samesite=lax";</script>
 </head>
 <body class="{% block body_class %}{% endblock %}">

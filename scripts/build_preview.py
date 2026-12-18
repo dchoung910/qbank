@@ -178,7 +178,8 @@ SHELL = """<!DOCTYPE html>
   .bar{flex:none;display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between;align-items:center;padding:7px 14px;
     background:#000;color:#a39c88;letter-spacing:.02em}
   .bar b{color:#fff;font-weight:600}
-  .bar nav{display:flex;flex-wrap:wrap;gap:4px}
+  .bar nav,.bar .looks{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+  .bar .looks{gap:6px}
   .bar button{font:inherit;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:6px;
     padding:4px 9px;cursor:pointer}
   .bar button:hover{background:rgba(255,255,255,.2)}
@@ -203,6 +204,10 @@ SHELL = """<!DOCTYPE html>
     <button type="button" data-view="library-course">Shared course</button>
     <button type="button" data-view="login">Sign in</button>
   </nav>
+  <span class="looks" role="group" aria-label="Look">Look
+    <button type="button" data-set-look="lab" aria-current="true">Lab</button>
+    <button type="button" data-set-look="paper" aria-current="false">Notebook</button>
+  </span>
 </div>
 <iframe id="app" title="QBank"></iframe>
 <script>
@@ -210,6 +215,19 @@ SHELL = """<!DOCTYPE html>
   var VIEWS = __VIEWS__;
   var frame = document.getElementById("app");
   var buttons = document.querySelectorAll("[data-view]");
+  // Two looks of the same screens. The bar and the menu inside the page both switch it.
+  var look = "lab";
+  var lookButtons = document.querySelectorAll("[data-set-look]");
+  function markLook() {
+    lookButtons.forEach(function (b) { b.setAttribute("aria-current", String(b.dataset.setLook === look)); });
+  }
+  function sendLook() {
+    try { frame.contentWindow.postMessage({ setQbankLook: look }, "*"); } catch (e) {}
+  }
+  lookButtons.forEach(function (b) {
+    b.addEventListener("click", function () { look = b.dataset.setLook; markLook(); sendLook(); });
+  });
+  frame.addEventListener("load", function () { if (look === "paper") sendLook(); });
   function mark(view) {
     buttons.forEach(function (b) {
       var on = b.dataset.view === view ||
@@ -225,6 +243,10 @@ SHELL = """<!DOCTYPE html>
   }
   buttons.forEach(function (b) { b.addEventListener("click", function () { show(b.dataset.view); }); });
   window.addEventListener("message", function (e) {
+    if (e.source === frame.contentWindow && e.data && typeof e.data.qbankLook === "string") {
+      look = e.data.qbankLook === "paper" ? "paper" : "lab";
+      markLook();
+    }
     if (e.source === frame.contentWindow && e.data && typeof e.data.qbankView === "string" && VIEWS.indexOf(e.data.qbankView) >= 0) {
       mark(e.data.qbankView);
     }
