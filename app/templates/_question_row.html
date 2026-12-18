@@ -18,6 +18,7 @@
           <li class="{{ 'right' if loop.index0 == item.payload.answer }}"><b>{{ choice.text }}</b>{% if loop.index0 == item.payload.answer %} <span class="tag ok">Answer</span>{% endif %}{% if r is defined and r.chosen == loop.index0 and not r.right %} <span class="tag bad">Your answer</span>{% endif %}<br><span>{{ choice.why | md }}</span></li>
           {% endfor %}
         </ol>
+        {% with fig = item.payload.figure %}{% include "_figure.html" %}{% endwith %}
         <p>{{ item.payload.explanation | md }}</p>
         {% if item.note %}<p class="row-note"><span class="label">Your note</span> {{ item.note }}</p>{% endif %}
       </div>

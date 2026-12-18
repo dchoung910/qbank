@@ -32,7 +32,7 @@
     {% if total %}
     <figure class="globe-wrap hero-globe">
       <canvas id="globe" data-total="{{ total }}" data-learned="{{ learned }}" aria-hidden="true"></canvas>
-      <figcaption><b>{{ learned }}</b> of {{ total }} learned<span>Each bright dot is something you know.</span></figcaption>
+      <figcaption><b>{{ learned }}</b> of {{ total }} learned<span class="lab-only">Each bright dot is something you know.</span><span class="paper-only">Each filled square is a question you know.</span></figcaption>
     </figure>
     {% endif %}
   </section>
@@ -178,11 +178,11 @@
         <div class="reward">
           <div class="reward-side">
             <p class="reward-line">
-              {% if total and learned == total %}Every dot is lit. You know all of it.
+              {% if total and learned == total %}Every question learned. You know all of it.
               {% elif streak >= 3 %}{{ streak }} days in a row. Keep it going.
               {% elif week_before and week_now > week_before %}You've done more this week than last.
               {% elif learned %}{{ learned }} {{ "thing" if learned == 1 else "things" }} you didn't know before.
-              {% else %}Your first bright dot is one answer away.{% endif %}
+              {% else %}Your first learned question is one answer away.{% endif %}
             </p>
             {% if goal %}
             <div class="milestone">

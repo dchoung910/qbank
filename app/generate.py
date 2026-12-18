@@ -19,11 +19,26 @@ class Choice(BaseModel):
     why: str = Field(description="One or two sentences: why this option is right, or why it is wrong.")
 
 
+class FigureStep(BaseModel):
+    label: str = Field(description="A few words: the structure, event or finding at this step.")
+    detail: str = Field(description="One short line of detail, or an empty string.")
+
+
+class Figure(BaseModel):
+    title: str = Field(description="What the figure shows, in a few words.")
+    kind: Literal["flow", "table"] = Field(description="flow: steps in order, joined by arrows. table: a comparison grid.")
+    steps: list[FigureStep] = Field(description="For a flow: three to six steps in order. Empty for a table.")
+    columns: list[str] = Field(description="For a table: two to four column headings. Empty for a flow.")
+    rows: list[list[str]] = Field(description="For a table: two to six rows, one cell per column. Empty for a flow.")
+    highlight: int = Field(description="Zero-based step or row that this question turns on, or -1 for none.")
+
+
 class Question(BaseModel):
     stem: str = Field(description="The clinical vignette, ending in the lead-in question.")
     choices: list[Choice] = Field(description="Exactly five options, labelled A to E by position.")
     answer_index: int = Field(description="Zero-based position of the single best answer in choices.")
     explanation: str = Field(description="Teaching explanation of the tested concept.")
+    figure: Figure | None = Field(default=None, description="A simple figure for the explanation, or null when none would help.")
     topic: str
     difficulty: Literal["easy", "medium", "hard"]
 
@@ -79,6 +94,11 @@ length, and plausible to a student who half-knows the topic. Never use "all of t
 - Vary where the correct answer falls across questions.
 - For every option, say in a sentence or two why it is right or why it is wrong for this \
 patient. The explanation then teaches the underlying concept in a short paragraph.
+- Where a picture would teach the concept faster than prose, add a figure to the explanation. \
+Two kinds can be drawn: a flow (a pathway, mechanism or sequence as three to six steps in \
+order) and a table (a comparison of the things a student mixes up, such as the options in this \
+question). Keep every label short, mark the step or row the question turns on, and leave the \
+figure out when it would only repeat the explanation.
 - Rate difficulty honestly: easy means one reasoning step, hard means several.
 
 Stay faithful to the source. Every tested fact must be supported by the source text. You may \
@@ -100,6 +120,25 @@ def _user_message(title: str, text: str, part: int, parts: int) -> str:
 
 def _valid_question(q: Question) -> bool:
     return len(q.choices) == 5 and 0 <= q.answer_index < 5 and bool(q.stem.strip())
+
+
+def figure_payload(figure: Figure | None) -> dict | None:
+    """The figure as stored on a question, or None if it isn't drawable."""
+    if figure is None:
+        return None
+    out: dict = {"title": figure.title.strip(), "kind": figure.kind, "highlight": figure.highlight}
+    if figure.kind == "flow":
+        steps = [{"label": s.label.strip(), "detail": s.detail.strip()} for s in figure.steps if s.label.strip()]
+        if len(steps) < 2:
+            return None
+        out["steps"] = steps[:8]
+    else:
+        columns = [c.strip() for c in figure.columns][:5]
+        rows = [[cell.strip() for cell in row] for row in figure.rows if len(row) == len(columns)][:8]
+        if len(columns) < 2 or len(rows) < 2:
+            return None
+        out["columns"], out["rows"] = columns, rows
+    return out
 
 
 def _call(client: anthropic.Anthropic, title: str, text: str, part: int, parts: int) -> StudySet:

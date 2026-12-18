@@ -107,7 +107,7 @@
         .join("");
       html +=
         '<aside class="exam-x" aria-label="Explanation"><p class="exam-tab">Explanation</p>' +
-        '<section class="explanation"><p>' + md(item.payload.explanation) + "</p>" + whys + "</section>" +
+        '<section class="explanation">' + window.qbankFigure(item.payload.figure) + "<p>" + md(item.payload.explanation) + "</p>" + whys + "</section>" +
         (item.topic ? '<p class="exam-topic"><span class="label">Topic</span> ' + esc(item.topic) + "</p>" : "") + "</aside>";
     }
     html += "</div>";

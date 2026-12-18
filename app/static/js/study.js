@@ -201,7 +201,7 @@
     explanation.className = "exam-x";
     explanation.setAttribute("aria-label", "Explanation");
     explanation.innerHTML =
-      '<p class="exam-tab">Explanation</p><section class="explanation"><p>' + md(item.payload.explanation) + "</p>" + whys + "</section>" +
+      '<p class="exam-tab">Explanation</p><section class="explanation">' + window.qbankFigure(item.payload.figure) + "<p>" + md(item.payload.explanation) + "</p>" + whys + "</section>" +
       (item.topic ? '<p class="exam-topic"><span class="label">Topic</span> ' + esc(item.topic) + "</p>" : "");
     const exam = stage.querySelector(".exam");
     exam.classList.add("revealed");

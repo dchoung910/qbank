@@ -45,6 +45,17 @@ OUTLINE = [
 QUESTIONS = [
     {
         "topic": "Trendelenburg sign",
+        "figure": {
+            "title": "Why the pelvis drops",
+            "kind": "flow",
+            "highlight": 0,
+            "steps": [
+                {"label": "Superior gluteal nerve injured", "detail": "Upper buttock, e.g. a misplaced injection"},
+                {"label": "Gluteus medius and minimus weak", "detail": "On the injured side"},
+                {"label": "Hip can't abduct in stance", "detail": "When standing on the injured leg"},
+                {"label": "Pelvis drops on the opposite side", "detail": "Positive Trendelenburg sign"},
+            ],
+        },
         "difficulty": "medium",
         "stem": (
             "A 34-year-old woman comes to the clinic because of a limp that began two weeks ago, "
@@ -164,6 +175,18 @@ QUESTIONS = [
     },
     {
         "topic": "Gluteal nerves",
+        "figure": {
+            "title": "Nerves leaving through the greater sciatic foramen",
+            "kind": "table",
+            "highlight": 0,
+            "columns": ["Nerve", "Relation to piriformis", "Supplies"],
+            "rows": [
+                ["Superior gluteal", "Above", "Gluteus medius, minimus, tensor fasciae latae"],
+                ["Inferior gluteal", "Below", "Gluteus maximus"],
+                ["Sciatic", "Below", "Hamstrings and everything below the knee"],
+                ["Pudendal", "Below", "Perineum"],
+            ],
+        },
         "difficulty": "medium",
         "stem": (
             "A 45-year-old woman has a waddling gait after a hip replacement through a lateral approach. "
@@ -210,6 +233,7 @@ def create_sample_course(db: Session, user: User) -> Course:
                     "answer": q["answer"],
                     "explanation": q["explanation"],
                     "difficulty": q["difficulty"],
+                    **({"figure": q["figure"]} if "figure" in q else {}),
                 },
             )
         )

@@ -1099,3 +1099,28 @@ main.study:has(.exam){max-width:1360px}
   .tool-panel{bottom:124px}
   .tool-panel,.tool-panel.tool-wide{max-height:calc(100% - 140px)}
 }
+
+/* Wording that differs between the two looks. */
+.paper-only{display:none!important}
+
+/* Figures in explanations: a flow of steps or a comparison table, drawn from data on the question.
+   Colours lean on currentColor so the same rules work on every surface and in both looks. */
+.fig{margin:0;padding:var(--s4);border:1px solid color-mix(in srgb,currentColor 16%,transparent);border-radius:10px;
+  background:color-mix(in srgb,currentColor 3%,transparent);display:flex;flex-direction:column;gap:var(--s3)}
+.fig figcaption{font:600 13px/1.3 var(--sans);text-align:center;letter-spacing:.01em}
+.fig-flow{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:22px}
+.fig-flow li{position:relative;width:min(100%,340px);padding:10px 14px;text-align:center;border:1px solid color-mix(in srgb,currentColor 22%,transparent);
+  border-radius:8px;background:color-mix(in srgb,currentColor 4%,transparent);font-size:14px;line-height:1.35}
+.fig-flow li b{display:block;font-weight:600}
+.fig-flow li span{display:block;font-size:12.5px;opacity:.72;margin-top:2px}
+.fig-flow li + li::before{content:"";position:absolute;left:50%;top:-18px;height:13px;border-left:1.5px solid color-mix(in srgb,currentColor 45%,transparent)}
+.fig-flow li + li::after{content:"";position:absolute;left:50%;top:-10px;width:7px;height:7px;margin-left:-3.5px;rotate:45deg;
+  border-right:1.5px solid color-mix(in srgb,currentColor 45%,transparent);border-bottom:1.5px solid color-mix(in srgb,currentColor 45%,transparent)}
+.fig-flow li.key,.fig-table tr.key > *{background:color-mix(in srgb,var(--sky-deep,#5b8def) 18%,transparent)}
+.fig-flow li.key{border-color:var(--sky-deep,#5b8def)}
+.fig-scroll{overflow-x:auto}
+.fig-table{width:100%;border-collapse:collapse;font-size:13.5px;line-height:1.35}
+.fig-table th,.fig-table td{padding:8px 10px;text-align:left;vertical-align:top;border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent)}
+.fig-table thead th{font:600 11.5px/1.2 var(--sans);text-transform:uppercase;letter-spacing:.06em;opacity:.7}
+.fig-table tbody th{font-weight:600}
+.fig-table tbody tr:last-child > *{border-bottom:0}

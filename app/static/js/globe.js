@@ -1,3 +1,5 @@
+// In the notebook look the globe gives way to a square of graph paper, one cell per question,
+// shaded in pen as they are learned.
 // Progress globes: a slowly turning globe of dots that turn white as things are learned.
 // The big one on Home shows each item as its own dot on a faint lattice. Small ones (class "mini",
 // on course cards and course pages) have fewer dots and simply light up the learned share of them.
@@ -60,10 +62,35 @@
     off = css.getPropertyValue("--globe-off").trim() || off;
   }
   colours();
+  const paper = () => document.documentElement.classList.contains("paper");
   window.addEventListener("qbank-look", () => { colours(); draw(); });
+
+  // Notebook look: a plotted square. Each question is a cell; learned cells are shaded, row by row.
+  function drawPaper() {
+    const side = mini ? 5 : Math.max(6, Math.min(12, Math.ceil(Math.sqrt(total))));
+    const cells = side * side;
+    const have = mini ? (total ? cells : 0) : Math.min(total, cells);
+    const done = total ? Math.round((learned / total) * have) : 0;
+    const pad = mini ? 1 : size * 0.08;
+    const step = (size - pad * 2) / side;
+    const inset = mini ? 0.5 : 1.5;
+    ctx.lineWidth = 1;
+    for (let i = 0; i < cells; i++) {
+      const x = pad + (i % side) * step;
+      const y = pad + Math.floor(i / side) * step;
+      if (i < done) {
+        ctx.fillStyle = "rgba(" + on + "," + (mini ? 0.8 : 0.78) + ")";
+        ctx.fillRect(x + inset, y + inset, step - inset * 2, step - inset * 2);
+      } else {
+        ctx.strokeStyle = "rgba(" + off + "," + (i < have ? 0.55 : 0.2) + ")";
+        ctx.strokeRect(Math.round(x + inset) + 0.5, Math.round(y + inset) + 0.5, Math.round(step - inset * 2) - 1, Math.round(step - inset * 2) - 1);
+      }
+    }
+  }
 
   function draw() {
     ctx.clearRect(0, 0, size, size);
+    if (paper()) return drawPaper();
     const radius = size * 0.44;
     const cx = size / 2;
     const cy = size / 2;
@@ -104,11 +131,12 @@
       angle += ((Math.PI * 2) / TURN_SECONDS) * dt + velocity * dt;
       velocity *= Math.pow(0.12, dt); // ease back to the slow turn
     }
-    draw();
+    if (!paper()) draw();
     requestAnimationFrame(frame);
   }
 
   if (!mini) canvas.addEventListener("pointerdown", (e) => {
+    if (paper()) return;
     dragging = true;
     lastX = e.clientX;
     velocity = 0;

@@ -155,6 +155,7 @@ SHIM = r"""
         : { stem: edit.stem, choices: edit.choices, answer: edit.answer, explanation: edit.explanation };
       var known = DATA.due.items.filter(function (i) { return i.id === Number(m[1]); })[0];
       if (known && known.payload.difficulty) payload.difficulty = known.payload.difficulty;
+      if (known && known.payload.figure) payload.figure = known.payload.figure;
       toast("Edited for this preview only; in the real app the change is saved.");
       return json({ ok: true, payload: payload, topic: edit.topic });
     }

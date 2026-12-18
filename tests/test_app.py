@@ -486,3 +486,19 @@ def test_question_tools_and_notes(signed_in):
     assert any(i["note"] for i in c.get("/api" + url).json()["items"])
     assert c.put(f"/api/items/{item['id']}/note", json={"note": " "}).json()["note"] == ""
     assert c.put("/api/items/99999/note", json={"note": "x"}).status_code == 404
+
+
+def test_explanation_figures(signed_in):
+    """A figure is data on the question: stored if drawable, shown with the explanation."""
+    from app.generate import Figure, FigureStep, figure_payload
+
+    flow = Figure(title="Path", kind="flow", steps=[FigureStep(label="A", detail=""), FigureStep(label="B", detail="then")],
+                  columns=[], rows=[], highlight=1)
+    assert figure_payload(flow)["steps"][1] == {"label": "B", "detail": "then"}
+    ragged = Figure(title="T", kind="table", steps=[], columns=["x", "y"], rows=[["1", "2"], ["only one"]], highlight=-1)
+    assert figure_payload(ragged) is None  # one usable row is not a comparison
+    assert figure_payload(None) is None
+
+    queue = signed_in.get("/api/queue?course=1").json()["items"]  # the sample course
+    assert any(i["payload"].get("figure", {}).get("kind") == "flow" for i in queue)
+    assert "fig-flow" in signed_in.get("/static/js/figure.js").text

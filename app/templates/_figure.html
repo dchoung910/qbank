@@ -1,0 +1,13 @@
+{% if fig %}
+<figure class="fig">
+  {% if fig.title %}<figcaption>{{ fig.title }}</figcaption>{% endif %}
+  {% if fig.kind == "flow" %}
+  <ol class="fig-flow">{% for s in fig.steps %}<li class="{{ 'key' if loop.index0 == fig.highlight }}"><b>{{ s.label }}</b>{% if s.detail %}<span>{{ s.detail }}</span>{% endif %}</li>{% endfor %}</ol>
+  {% elif fig.kind == "table" %}
+  <div class="fig-scroll"><table class="fig-table">
+    <thead><tr>{% for c in fig.columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for row in fig.rows %}<tr class="{{ 'key' if loop.index0 == fig.highlight }}">{% for cell in row %}{% if loop.first %}<th scope="row">{{ cell }}</th>{% else %}<td>{{ cell }}</td>{% endif %}{% endfor %}</tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+</figure>
+{% endif %}

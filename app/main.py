@@ -461,6 +461,7 @@ def create_app(database_url: str | None = None, generator: generate.Generator | 
                             "answer": q.answer_index,
                             "explanation": q.explanation,
                             "difficulty": q.difficulty,
+                            **({"figure": fig} if (fig := generate.figure_payload(q.figure)) else {}),
                         },
                     )
                 )
